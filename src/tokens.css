@@ -1,0 +1,209 @@
+:root {
+  /* Brand — crisp studio cobalt with refined luminance stops */
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
+  --color-primary-active: #1e40af;
+  --color-on-primary: #ffffff;
+  --color-primary-text: #1d4ed8;
+  --color-primary-subtle: rgba(37, 99, 235, 0.085);
+  --color-primary-border: rgba(37, 99, 235, 0.22);
+
+  /* Neutral secondary surfaces */
+  --color-secondary: #f2f4f8;
+  --color-secondary-hover: #e8ecf2;
+  --color-secondary-active: #dce1ea;
+  --color-on-secondary: #0f172a;
+  --color-secondary-text: #334155;
+  --color-secondary-subtle: #f8fafc;
+  --color-secondary-border: rgba(15, 23, 42, 0.09);
+
+  /* Accent — calm studio teal */
+  --color-accent: #0d9488;
+  --color-accent-hover: #0f766e;
+  --color-accent-active: #115e59;
+  --color-on-accent: #ffffff;
+  --color-accent-text: #0f766e;
+  --color-accent-subtle: rgba(13, 148, 136, 0.09);
+  --color-accent-border: rgba(13, 148, 136, 0.24);
+
+  /* Elevation surface ladder (light) */
+  --color-bg-canvas: #f5f7fb;
+  --color-bg-sidebar: #eef1f6;
+  --color-bg-subtle: #ebeff5;
+  --color-bg-surface: #ffffff;
+  --color-bg-elevated: #ffffff;
+  --color-bg-muted: #e2e6ee;
+
+  /* Ink hierarchy */
+  --color-text-primary: #0d1321;
+  --color-text-secondary: #435066;
+  --color-text-muted: #647287;
+  --color-text-disabled: #94a1b3;
+  --color-text-inverse: #f8fafc;
+
+  /* Crisp hairline borders */
+  --color-border-subtle: rgba(13, 19, 33, 0.065);
+  --color-border-default: rgba(13, 19, 33, 0.11);
+  --color-border-strong: rgba(13, 19, 33, 0.18);
+  --color-focus-ring: #2563eb;
+
+  /* Semantic palette */
+  --color-success: #16a34a;
+  --color-success-subtle: rgba(22, 163, 74, 0.09);
+  --color-success-border: rgba(22, 163, 74, 0.24);
+  --color-success-text: #15803d;
+  --color-on-success: #ffffff;
+
+  --color-warning: #d97706;
+  --color-warning-subtle: rgba(217, 119, 6, 0.1);
+  --color-warning-border: rgba(217, 119, 6, 0.26);
+  --color-warning-text: #b45309;
+  --color-on-warning: #ffffff;
+
+  --color-error: #dc2626;
+  --color-error-subtle: rgba(220, 38, 38, 0.09);
+  --color-error-border: rgba(220, 38, 38, 0.24);
+  --color-error-text: #b91c1c;
+  --color-on-error: #ffffff;
+
+  --color-info: #0284c7;
+  --color-info-subtle: rgba(2, 132, 199, 0.09);
+  --color-info-border: rgba(2, 132, 199, 0.24);
+  --color-info-text: #0369a1;
+  --color-on-info: #ffffff;
+
+  /* Overlays & glass */
+  --surface-overlay: rgba(10, 14, 24, 0.52);
+  --glass-surface: rgba(245, 247, 251, 0.82);
+  --border-alpha: rgba(13, 19, 33, 0.065);
+  --scrollbar-thumb: rgba(13, 19, 33, 0.16);
+  --scrollbar-thumb-hover: rgba(13, 19, 33, 0.28);
+
+  /* Visualization */
+  --viz-1: #2563eb;
+  --viz-2: #0d9488;
+  --viz-3: #d97706;
+  --viz-4: #dc2626;
+  --viz-5: #4f46e5;
+  --viz-6: #0284c7;
+  --viz-7: #64748b;
+  --viz-8: #1e293b;
+
+  /* Typography scale */
+  --text-display-xl: 2.25rem;
+  --text-display-lg: 2rem;
+  --text-h1: 1.75rem;
+  --text-h2: 1.1875rem;
+  --text-h3: 1.03125rem;
+  --text-body-lg: 1rem;
+  --text-body: 0.9375rem;
+  --text-body-sm: 0.8125rem;
+  --text-caption: 0.75rem;
+  --text-code: 0.8125rem;
+
+  /* Radii */
+  --radius-none: 0px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-full: 9999px;
+
+  /* Multi-layered studio shadows */
+  --shadow-surface-xs: 0 1px 1.5px rgba(13, 19, 33, 0.04);
+  --shadow-surface-sm: 0 1px 2px rgba(13, 19, 33, 0.045), 0 4px 12px -4px rgba(13, 19, 33, 0.04);
+  --shadow-surface-md: 0 2px 6px -1px rgba(13, 19, 33, 0.04), 0 12px 28px -8px rgba(13, 19, 33, 0.1);
+  --shadow-surface-lg: 0 4px 12px -2px rgba(13, 19, 33, 0.06), 0 26px 56px -14px rgba(13, 19, 33, 0.18);
+  --shadow-brand-glow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+  --shadow-primary-btn: 0 1px 2px rgba(37, 99, 235, 0.35), 0 6px 14px -6px rgba(37, 99, 235, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.dark {
+  /* Brand — luminous sapphire tuned for obsidian surfaces */
+  --color-primary: #3b82f6;
+  --color-primary-hover: #5393fa;
+  --color-primary-active: #2563eb;
+  --color-on-primary: #ffffff;
+  --color-primary-text: #7cb0ff;
+  --color-primary-subtle: rgba(59, 130, 246, 0.14);
+  --color-primary-border: rgba(96, 165, 250, 0.3);
+
+  /* Neutral secondary */
+  --color-secondary: #171b23;
+  --color-secondary-hover: #1f242f;
+  --color-secondary-active: #272e3b;
+  --color-on-secondary: #f4f6fa;
+  --color-secondary-text: #cbd5e1;
+  --color-secondary-subtle: #11141a;
+  --color-secondary-border: rgba(255, 255, 255, 0.09);
+
+  /* Accent */
+  --color-accent: #14b8a6;
+  --color-accent-hover: #2dd4bf;
+  --color-accent-active: #0d9488;
+  --color-on-accent: #042f2e;
+  --color-accent-text: #4ee4d2;
+  --color-accent-subtle: rgba(20, 184, 166, 0.14);
+  --color-accent-border: rgba(45, 212, 191, 0.28);
+
+  /* Elevation surface ladder (obsidian-graphite) */
+  --color-bg-canvas: #090b0f;
+  --color-bg-sidebar: #0c0f15;
+  --color-bg-subtle: #151922;
+  --color-bg-surface: #11141b;
+  --color-bg-elevated: #171b24;
+  --color-bg-muted: #202632;
+
+  /* Ink hierarchy */
+  --color-text-primary: #f2f5fa;
+  --color-text-secondary: #9ca7ba;
+  --color-text-muted: #707b90;
+  --color-text-disabled: #495264;
+  --color-text-inverse: #090b0f;
+
+  /* Hairline specular borders */
+  --color-border-subtle: rgba(255, 255, 255, 0.068);
+  --color-border-default: rgba(255, 255, 255, 0.11);
+  --color-border-strong: rgba(255, 255, 255, 0.19);
+  --color-focus-ring: #60a5fa;
+
+  /* Semantic */
+  --color-success: #22c55e;
+  --color-success-subtle: rgba(34, 197, 94, 0.13);
+  --color-success-border: rgba(34, 197, 94, 0.28);
+  --color-success-text: #4ade80;
+  --color-on-success: #052e16;
+
+  --color-warning: #f59e0b;
+  --color-warning-subtle: rgba(245, 158, 11, 0.13);
+  --color-warning-border: rgba(245, 158, 11, 0.28);
+  --color-warning-text: #fbbf24;
+  --color-on-warning: #451a03;
+
+  --color-error: #ef4444;
+  --color-error-subtle: rgba(239, 68, 68, 0.14);
+  --color-error-border: rgba(239, 68, 68, 0.28);
+  --color-error-text: #f87171;
+  --color-on-error: #450a0a;
+
+  --color-info: #38bdf8;
+  --color-info-subtle: rgba(56, 189, 248, 0.13);
+  --color-info-border: rgba(56, 189, 248, 0.28);
+  --color-info-text: #7dd3fc;
+  --color-on-info: #082f49;
+
+  /* Overlays & glass */
+  --surface-overlay: rgba(0, 0, 0, 0.72);
+  --glass-surface: rgba(9, 11, 15, 0.8);
+  --border-alpha: rgba(255, 255, 255, 0.068);
+  --scrollbar-thumb: rgba(255, 255, 255, 0.14);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.26);
+
+  /* Specular-lit obsidian shadows */
+  --shadow-surface-xs: 0 1px 2px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  --shadow-surface-sm: 0 1px 2px rgba(0, 0, 0, 0.42), 0 6px 16px -8px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  --shadow-surface-md: 0 2px 6px rgba(0, 0, 0, 0.45), 0 14px 32px -10px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.055);
+  --shadow-surface-lg: 0 6px 16px rgba(0, 0, 0, 0.55), 0 30px 64px -12px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --shadow-brand-glow: 0 0 0 3px rgba(59, 130, 246, 0.26);
+  --shadow-primary-btn: 0 1px 2px rgba(0, 0, 0, 0.45), 0 6px 18px -6px rgba(59, 130, 246, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}

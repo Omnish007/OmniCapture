@@ -1,0 +1,45 @@
+appId: com.omnicapture.studio
+productName: OmniCapture Studio
+directories:
+  output: release
+  buildResources: packaging
+files:
+  - dist/**
+  - dist-electron/**
+  - packaging/icons/**
+  - package.json
+asarUnpack:
+  - node_modules/tesseract.js/**
+  - node_modules/@tesseract.js-data/**
+extraResources:
+  - from: packaging/icons
+    to: packaging/icons
+linux:
+  executableName: omnicapture-studio
+  syncDesktopName: true
+  target:
+    - deb
+  category: Utility;Graphics;AudioVideo;
+  icon: packaging/icons
+  desktop:
+    entry:
+      Name: OmniCapture Studio
+      GenericName: Screen Capture, Recording & Clipboard Suite
+      Comment: Local-first screenshot capture, live privacy redaction, screen recording, and clipboard history
+      StartupNotify: "true"
+      StartupWMClass: omnicapture-studio
+      Actions: CaptureRegion;RecordingStudio;ClipboardHistory;
+    desktopActions:
+      CaptureRegion:
+        Name: Capture Region (No Main Window)
+        Exec: '"/opt/OmniCapture Studio/omnicapture-studio" --capture-region'
+      RecordingStudio:
+        Name: Record Screen (Floating Bar)
+        Exec: '"/opt/OmniCapture Studio/omnicapture-studio" --recording'
+      ClipboardHistory:
+        Name: Quick Clipboard History
+        Exec: '"/opt/OmniCapture Studio/omnicapture-studio" --clipboard'
+deb:
+  packageName: omnicapture-studio
+  recommends:
+    - ffmpeg

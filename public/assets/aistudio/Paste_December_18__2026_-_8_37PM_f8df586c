@@ -1,0 +1,2335 @@
+# MASTER PROMPT: TRANSFORM THE APPLICATION INTO A PREMIUM, PRODUCTION-GRADE DESKTOP PRODUCT
+
+## 1. Mission and Product Vision
+
+I want to transform our existing application into an exceptional, premium-quality desktop product.
+
+The current application is approximately **5/10 in overall quality**. This is not the standard I expect.
+
+My goal is to build a product that feels like it was designed and engineered by a world-class product team with a $1 million development budget.
+
+The application combines the most useful capabilities and workflows found in products such as:
+
+- **Loom:** Screen recording, camera recording, audio capture, and quick sharing workflows.
+- **Awesome Screenshot:** Screenshot capture, scrolling screenshots, annotation, and screen recording.
+- **Flameshot:** Fast screenshot capture, region selection, annotation, blur, and direct capture workflows.
+- **Kazam:** Desktop and window recording.
+- **CopyQ:** Advanced clipboard history, organization, search, and clipboard management.
+
+These products are references for functionality and workflow, not templates to copy.
+
+Our objective is to build a unified product that provides a significantly better experience through:
+
+- Exceptional UI/UX.
+- Premium visual design.
+- Fast and intuitive workflows.
+- High-quality audio and video capture.
+- Powerful screenshot and annotation capabilities.
+- Intelligent clipboard management.
+- Excellent performance and reliability.
+- Seamless Ubuntu desktop integration.
+- Maintainable and scalable engineering architecture.
+
+**Do not limit the quality of the application to what these reference products currently offer.** Study what they do well, identify their limitations, and implement better solutions where technically and practically justified.
+
+The final result should feel like one cohesive, professionally engineered product rather than several independent open-source applications combined into one interface.
+
+---
+
+# 2. Establish a Research-Driven Design Philosophy
+
+Before making UI changes or implementing additional features, conduct thorough research into the design philosophies, interaction patterns, product systems, and engineering principles used by leading technology companies.
+
+Study the following companies and their products:
+
+### Apple — Premium Experience and Simplicity
+
+Research:
+
+- Human Interface Guidelines.
+- Visual hierarchy and information architecture.
+- Minimalism without sacrificing functionality.
+- Consistent spacing and typography.
+- Micro-interactions and subtle animations.
+- Native desktop interaction patterns.
+- Contextual controls and progressive disclosure.
+- Accessibility and interaction consistency.
+- How complex functionality is presented without overwhelming users.
+
+Apply the principle:
+
+**Make complex things feel simple.**
+
+### Google — Consistent and Scalable Design Systems
+
+Research:
+
+- Material Design principles.
+- Design tokens and component systems.
+- Layout grids and responsive behavior.
+- Component consistency.
+- Interaction states.
+- Accessibility.
+- Feedback mechanisms.
+- Navigation patterns.
+- Cross-platform design consistency.
+
+Apply the principle:
+
+**Every component should behave predictably and consistently throughout the application.**
+
+### Netflix — Content Discovery and Information Hierarchy
+
+Research:
+
+- Content organization.
+- Search and discovery.
+- Visual prioritization.
+- Navigation hierarchy.
+- Content previews.
+- Information density.
+- Personalized and contextual recommendations.
+- Managing large content libraries.
+
+Apply relevant principles to screenshot libraries, recordings, clipboard history, and searchable content.
+
+### Uber — Operational Clarity and Critical Workflows
+
+Research:
+
+- Task-oriented UI.
+- Real-time status communication.
+- Feedback during long-running operations.
+- Clear action hierarchies.
+- Error recovery.
+- Reliability-focused interactions.
+- Reducing unnecessary user decisions.
+- Handling complex operations with simple interfaces.
+
+Apply the principle:
+
+**Users should always understand what the application is doing and what they should do next.**
+
+### Spotify — Media Experience and Interaction Design
+
+Research:
+
+- Audio and video player interactions.
+- Media library organization.
+- Playback controls.
+- Media queues and history.
+- Keyboard shortcuts.
+- Real-time playback feedback.
+- Content organization.
+- Efficient navigation between media-related workflows.
+
+Apply relevant principles to recording management, playback, audio controls, and media organization.
+
+### Airbnb — Trust, Clarity, and Information Presentation
+
+Research:
+
+- Clear presentation of information.
+- Content hierarchy.
+- Visual consistency.
+- Contextual actions.
+- Meaningful empty states.
+- User confidence.
+- Clear status and progress feedback.
+- Reducing cognitive load.
+
+Apply the principle:
+
+**Every screen should communicate information clearly and help users make confident decisions.**
+
+## 2.1 Research Requirements
+
+Do not rely exclusively on design inspiration articles, generic UI blogs, or screenshots.
+
+Research reliable primary sources wherever possible:
+
+- Official design guidelines.
+- Official product documentation.
+- Engineering blogs.
+- Technical architecture articles.
+- Official open-source repositories.
+- Documented implementation patterns.
+- Accessibility guidelines.
+- Relevant research papers.
+- Real-world product behavior.
+
+Use additional reputable sources when necessary.
+
+For every important design or engineering decision:
+
+1. Identify the problem.
+2. Research how established products solve it.
+3. Compare alternative approaches.
+4. Understand the technical and usability trade-offs.
+5. Select the most appropriate solution for our application.
+6. Explain why that solution is preferable.
+7. Implement and validate it.
+
+Do not blindly copy Apple, Google, Netflix, Uber, Spotify, or Airbnb.
+
+Extract their underlying design principles and adapt them to our product.
+
+---
+
+# 3. Complete UI/UX Architecture and Structural Redesign
+
+The goal is not merely to make the application visually attractive.
+
+We need to establish a complete, logical, scalable, and intuitive UI/UX architecture.
+
+Review the entire application and redesign its structure wherever necessary.
+
+## 3.1 Information Architecture
+
+Determine:
+
+- What should be the primary navigation?
+- What should be secondary navigation?
+- Which features belong together?
+- Which actions should be globally accessible?
+- Which actions should appear contextually?
+- Which features deserve dedicated screens?
+- Which features should use contextual panels or popovers?
+- Which operations should happen immediately without opening another screen?
+- Which settings should be global versus feature-specific?
+- How should users move between capture, editing, recording, playback, clipboard, and history?
+
+Avoid creating unnecessary navigation levels.
+
+The interface should be easy for new users while remaining efficient for advanced users.
+
+## 3.2 Desktop Application Layout
+
+Study and establish the most appropriate desktop layout.
+
+Evaluate:
+
+- Sidebar navigation.
+- Main content area.
+- Contextual toolbars.
+- Top navigation.
+- Secondary panels.
+- Floating tool controls.
+- Modal dialogs.
+- Command menus.
+- Search interfaces.
+- Settings architecture.
+- Status indicators.
+
+Every component must have a clearly defined purpose.
+
+Do not add sidebars, panels, toolbars, or floating controls simply because they look attractive.
+
+Every component must improve usability or make an important workflow more efficient.
+
+## 3.3 Feature Placement and Discoverability
+
+For every existing and proposed feature, determine:
+
+- Its ideal location.
+- Why it belongs there.
+- Whether it should be permanently visible or contextually available.
+- Whether it deserves a keyboard shortcut.
+- Whether it should be accessible from the system indicator.
+- Whether it needs a dedicated settings section.
+- Whether it should appear in a contextual menu.
+- Whether it needs onboarding or a tooltip.
+
+Do not bury important features several clicks deep.
+
+Do not expose every possible action simultaneously.
+
+Use progressive disclosure to reveal advanced functionality when needed.
+
+## 3.4 Visual Design System
+
+Create a consistent design system.
+
+Define:
+
+- Color palette.
+- Typography scale.
+- Font weights.
+- Spacing system.
+- Layout grid.
+- Border radius.
+- Shadows.
+- Elevation.
+- Icon sizing.
+- Component sizing.
+- Button hierarchy.
+- Input styles.
+- Focus states.
+- Hover states.
+- Active states.
+- Disabled states.
+- Loading states.
+- Empty states.
+- Error states.
+- Success states.
+
+Establish reusable design tokens rather than applying arbitrary styling throughout the application.
+
+The design should feel:
+
+- Premium.
+- Modern.
+- Clean.
+- Professional.
+- Restrained.
+- Consistent.
+- Visually balanced.
+- Comfortable for extended daily use.
+
+Avoid unnecessary gradients, excessive borders, excessive shadows, decorative elements, and oversized components.
+
+## 3.5 Interaction Design and Micro-interactions
+
+Research and implement appropriate interaction patterns.
+
+Include:
+
+- Smooth but restrained transitions.
+- Immediate visual feedback.
+- Clear action confirmation.
+- Intuitive hover behavior.
+- Keyboard navigation.
+- Contextual menus.
+- Drag-and-drop where useful.
+- Undo and redo where appropriate.
+- Meaningful loading indicators.
+- Helpful tooltips.
+- Error recovery.
+- Consistent interaction behavior.
+
+Animations must never compromise responsiveness.
+
+Avoid animations that delay important actions or make the application feel slow.
+
+## 3.6 Responsive Desktop Behavior
+
+Even though this is a desktop application, test different window sizes.
+
+Ensure:
+
+- The interface works at smaller desktop resolutions.
+- Panels resize appropriately.
+- Content does not become inaccessible.
+- Toolbars do not overflow.
+- Modals fit the available screen.
+- Navigation remains usable.
+- Layouts adapt without breaking visual hierarchy.
+
+Do not design exclusively for one fixed screen size.
+
+---
+
+# 4. Ubuntu Desktop Integration — Mandatory Requirement
+
+The application must be properly installable and usable on Ubuntu.
+
+Linux support must be treated as a first-class product requirement, not an afterthought.
+
+## 4.1 Ubuntu System Indicator and Quick Actions
+
+Implement proper Ubuntu desktop integration.
+
+I specifically want a quick-access menu in the Ubuntu top panel/system indicator area.
+
+This must behave more like Flameshot than a conventional desktop application.
+
+**Clicking the application indicator must NOT open the entire application window.**
+
+Instead, the indicator should provide immediately accessible actions.
+
+For example:
+
+- Take Screenshot.
+- Select Screenshot Region.
+- Capture Full Screen.
+- Capture Active Window.
+- Start Screen Recording.
+- Start Audio Recording, where supported.
+- Open Clipboard History.
+- Open Recent Captures.
+- Pause or Resume an Active Recording, where supported.
+- Open Main Application.
+- Settings.
+- Quit.
+
+These are proposed actions. Research and determine the most appropriate final menu structure.
+
+### Expected Behaviour
+
+When I click Take Screenshot:
+
+1. The application should immediately activate the capture interface.
+2. The desktop should enter the appropriate screenshot selection mode.
+3. The user should be able to select the required region.
+4. The capture should happen without opening the main application window.
+5. The result should be handled according to the configured post-capture workflow.
+
+The same principle should apply to other quick actions.
+
+The main dashboard should open only when explicitly requested.
+
+### Technical Research
+
+Investigate the correct Ubuntu integration approach for the supported desktop environments.
+
+Evaluate:
+
+- GNOME top-panel integration.
+- AppIndicator support.
+- StatusNotifierItem.
+- System tray compatibility.
+- D-Bus integration.
+- Global keyboard shortcuts.
+- XDG Desktop Portal.
+- GNOME Shell compatibility.
+- Wayland restrictions.
+- X11 functionality.
+- Background process management.
+
+Do not assume that an older tray implementation will work properly on modern Ubuntu.
+
+Select and implement the most reliable approach for the targeted Ubuntu versions.
+
+## 4.2 Global Keyboard Shortcuts
+
+Implement a useful, configurable global shortcut system.
+
+Examples:
+
+- Capture Region.
+- Capture Full Screen.
+- Start Recording.
+- Stop Recording.
+- Open Clipboard History.
+- Open Quick Capture Menu.
+- Pause/Resume Recording.
+
+Research shortcut conflicts, GNOME limitations, Wayland restrictions, and the proper implementation strategy.
+
+Shortcuts should be customizable and persistent.
+
+They must not conflict unnecessarily with standard Ubuntu shortcuts.
+
+## 4.3 Installation and Packaging
+
+The application must be properly installable on Ubuntu.
+
+Research and select appropriate packaging and distribution formats.
+
+Evaluate:
+
+- Debian package (.deb).
+- AppImage.
+- Flatpak, if justified.
+- Other suitable Linux distribution mechanisms.
+
+At minimum, establish a reliable Ubuntu installation and update workflow.
+
+Requirements:
+
+- Proper application icon.
+- Desktop entry.
+- Application metadata.
+- Correct permissions.
+- Dependencies.
+- Uninstall support.
+- Version information.
+- Upgrade handling.
+- Configuration persistence.
+- Process cleanup.
+- Background service lifecycle.
+- Proper application startup and shutdown.
+
+Do not assume that running the application in development mode proves Ubuntu compatibility.
+
+Validate the actual packaged application.
+
+Test installation on a clean Ubuntu environment.
+
+Document supported Ubuntu versions and any known desktop-environment limitations.
+
+## 4.4 Wayland and X11
+
+Research and explicitly document the differences between Wayland and X11.
+
+Validate:
+
+- Screenshot capture.
+- Screen recording.
+- Window capture.
+- Region selection.
+- Global shortcuts.
+- Clipboard integration.
+- Audio capture.
+- Camera capture, where supported.
+- Screen selection.
+- Multi-monitor behavior.
+
+Use appropriate native interfaces and portal APIs where necessary.
+
+Do not silently claim support for functionality that is unavailable under a particular environment.
+
+Where functionality differs, communicate the limitation clearly and provide the best supported alternative.
+
+---
+
+# 5. Screenshot Capture and Editing — Production-Grade Experience
+
+Screenshot capture is one of the application's core workflows.
+
+It should feel immediate, precise, intuitive, and exceptionally polished.
+
+Research how professional screenshot tools implement capture, annotation, editing, and export.
+
+**The current screenshot-capture toolbar and its tools are displayed with poor UI/UX. This is a known weakness that must be addressed as a high-priority redesign, not treated as a minor visual adjustment.**
+
+I specifically want you to study Flameshot's screenshot selection and annotation interface in depth and use it as a primary interaction-design reference.
+
+The screenshot capture experience should be one of the strongest parts of our application.
+
+## 5.1 Deep Research: Flameshot Capture Experience
+
+Study Flameshot's actual implementation and user experience.
+
+Inspect:
+
+- Its screenshot selection overlay.
+- Selection rectangle.
+- Selection boundaries.
+- Annotation toolbar.
+- Tool positioning.
+- Tool grouping.
+- Icon design.
+- Active tool indication.
+- Tooltips.
+- Color selection.
+- Stroke size selection.
+- Blur and pixelation tools.
+- Undo and redo.
+- Save and copy actions.
+- Contextual controls.
+- Keyboard shortcuts.
+- Selection resizing.
+- Multi-monitor behavior.
+- Capture cancellation.
+
+Study the actual application and source code where possible, not just screenshots from articles.
+
+Understand why its interaction model works.
+
+Identify what can be improved beyond Flameshot, especially in visual polish, usability, tool organization, responsiveness, and consistency with our product design system.
+
+**Do not simply copy Flameshot's appearance. Reproduce its strong usability principles while creating a significantly more refined and cohesive interface.**
+
+## 5.2 Screenshot Selection Overlay — Mandatory Redesign
+
+Completely review and redesign the interface that appears after the user activates screenshot capture.
+
+This is the interface users interact with directly over their desktop.
+
+It should not look like an unfinished developer tool, a collection of randomly positioned buttons, or a poorly styled floating menu.
+
+The capture overlay must feel intentionally designed and professionally engineered.
+
+### Selection Interface
+
+Evaluate and implement:
+
+- A clean and unobtrusive desktop overlay.
+- Clear visual distinction between selected and unselected areas.
+- Precise selection boundaries.
+- Visible resize handles where useful.
+- Accurate selection dimensions.
+- Selection movement.
+- Easy resizing.
+- Optional aspect-ratio constraints.
+- Accurate cursor positioning.
+- High-DPI precision.
+- Multi-monitor support.
+- Correct coordinate conversion.
+- Smooth selection interactions.
+
+The selection area must remain visually clear regardless of the desktop background.
+
+Avoid excessive overlay opacity that makes it difficult to understand what is being captured.
+
+### Annotation Toolbar
+
+Redesign the entire annotation toolbar.
+
+Study Flameshot's contextual toolbar behavior and determine the best structure for our application.
+
+The toolbar should provide easy access to the most frequently used tools, such as:
+
+- Selection.
+- Arrow.
+- Line.
+- Rectangle.
+- Circle.
+- Freehand drawing.
+- Text.
+- Numbered markers.
+- Highlight.
+- Blur.
+- Pixelation.
+- Crop.
+- Undo.
+- Redo.
+- Copy.
+- Save.
+- Cancel.
+
+These tools should be organized according to their actual usage frequency and workflow.
+
+Do not blindly show every advanced setting at all times.
+
+### Toolbar Placement
+
+This is particularly important.
+
+The toolbar must be positioned intelligently in relation to the selected screenshot region.
+
+Investigate and implement a contextual placement strategy.
+
+For example:
+
+- Place the toolbar near the selection when sufficient space is available.
+- Automatically reposition it when the selection is close to a screen edge.
+- Prevent it from extending outside the visible screen.
+- Prevent it from covering important selected content unnecessarily.
+- Account for different screen sizes and display scaling.
+- Keep the toolbar accessible when the selected region is small.
+- Ensure it does not jump unpredictably while resizing the selection.
+
+Evaluate whether a horizontal toolbar, vertical toolbar, compact floating toolbar, or adaptive combination provides the best experience.
+
+Do not choose a layout based only on aesthetics.
+
+Test the layout with different selection sizes and positions.
+
+### Tool Interaction and Visual States
+
+Each tool must have a clearly understandable interaction model.
+
+Implement:
+
+- Clear active-tool indication.
+- Consistent icons.
+- Proper hover feedback.
+- Tooltips with names and shortcuts.
+- Disabled states when actions are unavailable.
+- Contextual options for selected tools.
+- Appropriate cursor changes.
+- Immediate visual feedback.
+- Consistent keyboard shortcuts.
+
+When a tool is selected, its options should appear in an appropriate contextual location.
+
+For example:
+
+- Arrow: color and thickness.
+- Rectangle: outline color, thickness, and fill options.
+- Text: font size, color, and text styling.
+- Blur: intensity and processing options.
+- Pixelation: block size.
+- Freehand: color and stroke thickness.
+- Highlight: color and intensity.
+
+Do not clutter the primary toolbar with every possible configuration control.
+
+Use contextual tool settings and progressive disclosure.
+
+### Colors and Styling
+
+Provide a deliberate, consistent visual design for the capture toolbar.
+
+Pay close attention to:
+
+- Toolbar background.
+- Contrast.
+- Icon size.
+- Button dimensions.
+- Spacing.
+- Border radius.
+- Separators.
+- Hover states.
+- Selected states.
+- Disabled states.
+- Tooltip appearance.
+- Contextual option panels.
+
+The toolbar should look like a premium desktop application, not a generic default component library toolbar.
+
+Use a consistent icon family and appropriate visual weight.
+
+Do not mix unrelated icon styles.
+
+Maintain sufficient contrast and accessibility.
+
+## 5.3 Screenshot Capture Workflow
+
+Review the complete workflow:
+
+1. User triggers screenshot capture.
+2. Capture overlay appears immediately.
+3. User selects a region.
+4. Selection dimensions are displayed where useful.
+5. Annotation tools become available in an intuitive contextual location.
+6. User selects and applies tools.
+7. User can undo or redo actions.
+8. User can blur or permanently redact sensitive information.
+9. User can copy, save, or otherwise process the result.
+10. The application handles the result without unnecessarily opening its main dashboard.
+
+Make this entire process feel continuous and effortless.
+
+Avoid unnecessary confirmation dialogs, redundant screens, or repeated actions.
+
+Determine whether users should have configurable post-capture behavior.
+
+## 5.4 Annotation Editor Tools
+
+Develop a well-designed annotation experience.
+
+Evaluate and implement useful tools such as:
+
+- Selection.
+- Crop.
+- Arrow.
+- Rectangle.
+- Circle.
+- Line.
+- Freehand drawing.
+- Text.
+- Numbered markers.
+- Highlight.
+- Pixelation.
+- Blur.
+- Color selection.
+- Stroke thickness.
+- Undo.
+- Redo.
+- Clear annotation.
+- Export.
+
+Do not simply place buttons on a toolbar.
+
+Study the best placement and behavior for each tool.
+
+Every tool must have consistent configuration, interaction, and editing behavior.
+
+## 5.5 Blur and Privacy Protection
+
+A particularly important requirement is a high-quality blur and redaction workflow inspired by Flameshot.
+
+Users should be able to select an area of the captured screenshot and obscure sensitive information.
+
+Evaluate:
+
+- Blur.
+- Pixelation.
+- Solid-color redaction.
+- Selection precision.
+- Blur intensity.
+- Pixelation intensity.
+- Resizing.
+- Undo and redo.
+- Multiple redaction regions.
+- Clear differentiation between reversible visual blur and permanent redaction.
+
+Investigate the technical implications of each approach.
+
+For sensitive information, provide a reliable permanent-redaction workflow rather than assuming that a visual blur always makes the original information unrecoverable.
+
+Ensure exported images do not accidentally retain the original unredacted content underneath destructive redactions.
+
+## 5.6 Capture Overlay Performance
+
+The screenshot interface must appear immediately after the capture command.
+
+Optimize:
+
+- Overlay initialization.
+- Display detection.
+- Screen rendering.
+- Selection calculations.
+- Cursor movement.
+- Selection resizing.
+- Toolbar positioning.
+- Tool activation.
+- Annotation drawing.
+- Blur processing.
+- Export operations.
+
+Do not make the overlay wait for unnecessary application dashboard initialization.
+
+The capture interface should work independently of the main dashboard wherever the architecture permits.
+
+Ensure that the overlay remains responsive while the user draws, resizes, moves, and annotates.
+
+## 5.7 Screenshot Editor Performance
+
+The editor should remain responsive when handling:
+
+- High-resolution screenshots.
+- Multiple annotations.
+- Large images.
+- Multiple selections.
+- Repeated undo/redo operations.
+- Complex editing sessions.
+
+Research appropriate canvas rendering, image processing, caching, and memory-management strategies.
+
+Avoid unnecessary image copies and excessive memory consumption.
+
+## 5.8 Screenshot UI/UX Acceptance Criteria
+
+Do not consider the screenshot experience complete until:
+
+1. The capture overlay looks professionally designed.
+2. The toolbar has a deliberate, consistent visual hierarchy.
+3. Tool placement is intuitive.
+4. Toolbar placement adapts to available screen space.
+5. Buttons are appropriately sized and spaced.
+6. Every tool has a clear active state.
+7. Contextual settings are easy to access.
+8. The selection remains clearly visible.
+9. Important screenshot content is not unnecessarily obstructed.
+10. Tooltips and keyboard shortcuts are available.
+11. Resizing and moving selections feel smooth.
+12. The interface works across different display sizes.
+13. Multi-monitor and display-scaling behavior is correct.
+14. The toolbar does not overflow or become inaccessible.
+15. The interface looks cohesive with the main application.
+16. The experience is at least as efficient as Flameshot for common capture tasks.
+17. The interface is validated through actual interactive testing, not just static screenshots.
+
+**Do not consider this feature finished just because the annotation tools technically function. Their presentation, placement, interaction quality, and responsiveness are equally important.**
+
+---
+
+# 6. Screen Recording — Professional Quality and Reliability
+
+Screen recording must be treated as a major product capability.
+
+Research how established recording applications implement capture pipelines and recording controls.
+
+Do not implement recording as a basic feature that merely produces a video file.
+
+Investigate:
+
+- Recording architecture.
+- Capture APIs.
+- Encoder selection.
+- Hardware acceleration.
+- Frame pacing.
+- Resolution handling.
+- Variable and constant frame rates.
+- Audio synchronization.
+- Memory management.
+- Storage handling.
+- Long-running recording stability.
+- Recovery from interrupted recordings.
+
+## 6.1 Recording Modes
+
+Evaluate useful recording modes:
+
+- Full desktop.
+- Selected screen.
+- Selected region.
+- Specific window.
+- System audio.
+- Microphone.
+- System audio and microphone together.
+- Camera overlay.
+- Camera-only recording, if relevant.
+- Picture-in-picture camera overlay.
+
+Ensure that unsupported combinations are identified before implementation.
+
+## 6.2 Recording Controls
+
+Provide intuitive controls:
+
+- Start.
+- Pause.
+- Resume.
+- Stop.
+- Cancel.
+- Recording timer.
+- Audio level indicator.
+- Microphone status.
+- Camera status.
+- Recording destination.
+- Active recording status.
+- Estimated storage usage where practical.
+
+The controls should remain accessible without interrupting the recording workflow.
+
+Research whether a floating recording control bar, system indicator menu, or another approach offers the best experience.
+
+## 6.3 Recording Reliability
+
+Handle:
+
+- Unexpected application closure.
+- Interrupted recordings.
+- Disk space exhaustion.
+- Encoder failures.
+- Audio device disconnection.
+- Display changes.
+- Resolution changes.
+- Permission failures.
+- Long recording sessions.
+- Application restart during recording.
+
+Never silently discard a recording because an operation failed.
+
+Implement recovery mechanisms wherever technically possible.
+
+---
+
+# 7. Audio and Video Quality — Deep Technical Research
+
+I do not want generic recording functionality.
+
+I want the best practical balance of quality, file size, performance, compatibility, and reliability.
+
+Research the available technologies and choose appropriate defaults based on measured results.
+
+## 7.1 Video Encoding
+
+Investigate relevant codecs and containers, including:
+
+- H.264.
+- H.265/HEVC.
+- AV1.
+- VP9.
+- WebM.
+- MP4.
+- Matroska, where relevant.
+
+Evaluate:
+
+- Visual quality.
+- Encoding performance.
+- CPU usage.
+- GPU acceleration.
+- Compression efficiency.
+- File size.
+- Compatibility.
+- Hardware availability.
+- Export speed.
+- Reliability.
+
+Do not select a codec simply because it is technically newer.
+
+Choose sensible defaults that work reliably on typical Ubuntu desktop systems.
+
+Provide advanced configuration without overwhelming regular users.
+
+## 7.2 Frame Rate and Resolution
+
+Evaluate appropriate recording configurations:
+
+- 720p.
+- 1080p.
+- 1440p.
+- 4K, where supported.
+- 24 FPS.
+- 30 FPS.
+- 60 FPS.
+
+Support appropriate configuration based on:
+
+- Display resolution.
+- Available hardware.
+- Recording workload.
+- Storage availability.
+- Encoding capabilities.
+
+Avoid unnecessary CPU/GPU usage and avoid recording at higher settings than required.
+
+Maintain stable frame pacing.
+
+## 7.3 Audio Capture
+
+Research and implement reliable audio capture.
+
+Evaluate:
+
+- Microphone input.
+- System audio.
+- Combined audio recording.
+- Audio device selection.
+- Sample rates.
+- Bit depth.
+- Channel configuration.
+- Noise handling.
+- Audio level monitoring.
+- Device disconnection.
+- Audio-video synchronization.
+
+Study relevant Linux audio systems, including PipeWire and PulseAudio compatibility.
+
+Ensure correct permission handling.
+
+Avoid clipping, unexplained volume changes, and audio synchronization problems.
+
+## 7.4 Hardware Acceleration
+
+Investigate hardware acceleration on Linux.
+
+Evaluate:
+
+- VA-API.
+- NVIDIA NVENC.
+- Intel Quick Sync.
+- AMD hardware encoding.
+- Software encoding fallbacks.
+
+Detect hardware capabilities rather than assuming every system supports the same configuration.
+
+Implement automatic encoder selection only when it can be made reliable and transparent.
+
+Always provide a fallback mechanism.
+
+## 7.5 Playback and Recording Management
+
+Create an excellent recording library with useful capabilities:
+
+- Preview.
+- Playback.
+- Rename.
+- Delete.
+- Move.
+- Search.
+- Sort.
+- Filter.
+- Duration.
+- Resolution.
+- Recording date.
+- File size.
+- Audio information.
+- Export.
+- Reveal in file manager.
+
+The library should handle large collections without becoming slow.
+
+---
+
+# 8. Clipboard Manager — Deep Functional and UX Improvements
+
+Clipboard management should be a powerful part of the application, not an afterthought.
+
+Use CopyQ and other established clipboard tools as research references.
+
+Study their feature sets, limitations, storage approaches, clipboard monitoring, and performance strategies.
+
+## 8.1 Core Clipboard Features
+
+Evaluate and implement:
+
+- Clipboard history.
+- Text history.
+- Image history.
+- Rich-text support.
+- Search.
+- Pinning.
+- Favorites.
+- Categories.
+- Tags.
+- History filtering.
+- Duplicate detection.
+- Clipboard preview.
+- Copy again.
+- Delete individual items.
+- Bulk deletion.
+- Configurable retention.
+- Keyboard shortcuts.
+- Quick-access popup.
+
+## 8.2 Advanced Clipboard Capabilities
+
+Investigate whether the following provide meaningful value:
+
+- Searchable clipboard collections.
+- Custom snippets.
+- Reusable text templates.
+- Frequently used items.
+- Clipboard item editing.
+- URL recognition.
+- Code-friendly formatting.
+- JSON preview and formatting.
+- Color value recognition.
+- Image previews.
+- Clipboard item transformations.
+- Contextual actions.
+- Import and export.
+
+Only implement features that have a clear practical use case.
+
+## 8.3 Clipboard Architecture and Performance
+
+Research:
+
+- Clipboard monitoring.
+- Event-driven monitoring.
+- Polling versus event-based mechanisms.
+- Clipboard ownership.
+- Image storage.
+- Large clipboard payloads.
+- Deduplication.
+- Persistence.
+- Database design.
+- Search indexing.
+- Retention cleanup.
+- Memory usage.
+
+Do not continuously poll the clipboard unnecessarily.
+
+Avoid excessive disk writes.
+
+Prevent the application from consuming excessive CPU or memory while running in the background.
+
+## 8.4 Clipboard Privacy
+
+Privacy must be a first-class consideration.
+
+Implement appropriate controls such as:
+
+- Configurable history retention.
+- Excluded applications.
+- Sensitive-content exclusion.
+- Password-manager exclusions where technically possible.
+- Temporary/private mode.
+- Clear clipboard history.
+- Automatic cleanup.
+- Local-only storage.
+- Secure handling of sensitive clipboard content.
+
+Do not make misleading claims about detecting sensitive data perfectly.
+
+Explain the limitations of application-based exclusions and sensitive-content detection.
+
+---
+
+# 9. Unified Product Experience
+
+The biggest challenge is ensuring all modules feel like one integrated product.
+
+The application must not feel like a screenshot tool, a screen recorder, and a clipboard manager placed inside unrelated sections.
+
+Research and design a shared product experience.
+
+Evaluate how the following should connect:
+
+- Screenshot capture.
+- Screenshot editing.
+- Screen recording.
+- Audio recording.
+- Recording playback.
+- Capture history.
+- Clipboard history.
+- Search.
+- File management.
+- Settings.
+
+For example:
+
+A user should be able to capture a screenshot, annotate it, blur sensitive information, copy it to the clipboard, and save it without unnecessary navigation.
+
+Similarly, a user should be able to stop a recording, preview it, rename it, and access it from the recording library without unnecessary steps.
+
+Design these workflows deliberately.
+
+Reduce friction and redundant operations.
+
+Use consistent navigation, actions, status indicators, and keyboard behavior across all modules.
+
+---
+
+# 10. Performance Engineering
+
+Performance is a core product requirement.
+
+The application must feel fast and responsive even while background operations are running.
+
+Conduct a proper performance audit.
+
+Investigate:
+
+- Application startup time.
+- Main window rendering.
+- Background process usage.
+- CPU consumption.
+- Memory consumption.
+- Disk I/O.
+- Screenshot processing.
+- Video encoding.
+- Audio capture.
+- Clipboard monitoring.
+- Search performance.
+- Large media libraries.
+- Long-running background processes.
+
+## Performance Principles
+
+1. Do not block the UI thread with expensive operations.
+2. Use appropriate asynchronous processing.
+3. Avoid unnecessary re-renders.
+4. Avoid unnecessary IPC communication.
+5. Avoid expensive operations during application startup.
+6. Release unused resources.
+7. Dispose of event listeners and processes correctly.
+8. Prevent memory leaks.
+9. Optimize large image and video processing.
+10. Keep background activity minimal.
+11. Avoid excessive database writes.
+12. Use caching only where it provides measurable value.
+
+Set measurable performance targets after establishing a baseline.
+
+Compare before-and-after measurements.
+
+Do not optimize based on assumptions alone.
+
+---
+
+# 11. Architecture, Reliability, and Maintainability
+
+A premium application requires excellent engineering underneath its interface.
+
+Review the complete existing codebase.
+
+Do not restrict the audit to the frontend.
+
+Investigate:
+
+- Application architecture.
+- Process boundaries.
+- Module responsibilities.
+- Native integrations.
+- IPC communication.
+- Event management.
+- State management.
+- Database and persistence.
+- Media processing.
+- Resource cleanup.
+- Error handling.
+- Logging.
+- Configuration management.
+- Security.
+- Packaging.
+
+## 11.1 Architecture Principles
+
+Follow:
+
+- Separation of concerns.
+- SOLID principles where appropriate.
+- DRY.
+- KISS.
+- YAGNI.
+- Clear module boundaries.
+- Dependency management.
+- Type safety.
+- Reusable abstractions.
+- Testable architecture.
+
+Avoid:
+
+- Giant components.
+- Unnecessary abstraction layers.
+- Duplicate business logic.
+- Tightly coupled modules.
+- Circular dependencies.
+- Hardcoded configurations.
+- Unnecessary dependencies.
+- Overengineering.
+- Inconsistent naming.
+- Hidden side effects.
+
+Do not rewrite working modules without a technical reason.
+
+Preserve stable functionality while improving the architecture.
+
+## 11.2 Error Handling
+
+Every important operation must have a defined failure-handling strategy.
+
+Consider:
+
+- Capture failures.
+- Recording failures.
+- Permission failures.
+- Encoder failures.
+- Invalid device configuration.
+- Missing files.
+- Storage errors.
+- Database errors.
+- IPC errors.
+- Unsupported environment capabilities.
+
+Provide useful error messages.
+
+Log actionable technical details without unnecessarily exposing private user information.
+
+Support recovery wherever possible.
+
+The application should never leave users confused about whether an operation succeeded.
+
+---
+
+# 12. Security and Privacy
+
+The application will handle screenshots, recordings, clipboard contents, microphone input, and potentially sensitive information.
+
+Privacy must be part of the architecture.
+
+Review:
+
+- Local storage.
+- Clipboard history protection.
+- Temporary files.
+- File permissions.
+- Recording storage.
+- Application permissions.
+- IPC validation.
+- Dependency security.
+- External network communication.
+- Sensitive data retention.
+- Crash recovery files.
+- Log contents.
+
+Do not introduce cloud dependencies or external services without a clear requirement and explicit justification.
+
+Do not send user screenshots, recordings, or clipboard contents anywhere without explicit user consent.
+
+Provide transparent permission and privacy behavior.
+
+---
+
+# 13. Feature Prioritization — No Feature Bloat
+
+I want useful features, not a large number of unnecessary features.
+
+Do not add functionality merely to make the application appear more advanced.
+
+For every proposed feature, evaluate:
+
+1. What real user problem does it solve?
+2. How frequently will users need it?
+3. How do established applications implement it?
+4. Does it improve an existing workflow?
+5. Does it create additional complexity?
+6. What is its performance cost?
+7. What is its maintenance cost?
+8. Does it introduce security or privacy risks?
+9. Is there a simpler alternative?
+10. Is it worth implementing?
+
+Classify features into:
+
+- Essential.
+- High-value.
+- Optional.
+- Not recommended.
+
+Prioritize functionality based on actual user value.
+
+A smaller set of exceptionally implemented features is preferable to dozens of poorly implemented features.
+
+Do not compromise reliability to increase feature count.
+
+---
+
+# 14. Testing and Real-World Validation
+
+Do not consider a feature complete merely because it works once during development.
+
+Test the application under realistic usage conditions.
+
+## 14.1 Functional Testing
+
+Test every major workflow:
+
+- Screenshot capture.
+- Screenshot editing.
+- Blur and redaction.
+- Image export.
+- Screen recording.
+- Microphone capture.
+- System audio capture.
+- Combined audio and video.
+- Playback.
+- Clipboard history.
+- Search.
+- Keyboard shortcuts.
+- System indicator actions.
+- Settings persistence.
+- Application startup.
+- Application shutdown.
+
+## 14.2 Ubuntu Testing
+
+Validate:
+
+- Clean installation.
+- First launch.
+- Application indicator.
+- Background operation.
+- Screenshot capture from the indicator.
+- Recording from the indicator.
+- Global shortcuts.
+- Clipboard functionality.
+- Application restart.
+- Upgrade.
+- Uninstall.
+- Wayland.
+- X11.
+- Multi-monitor behavior.
+
+## 14.3 Reliability Testing
+
+Simulate:
+
+- Long recording sessions.
+- Low disk space.
+- High CPU usage.
+- Large screenshot files.
+- Large clipboard histories.
+- Audio-device disconnection.
+- Application crashes.
+- Interrupted capture operations.
+- Repeated start/stop operations.
+- Rapid user interactions.
+- Display changes.
+
+Verify that the application handles these situations safely.
+
+## 14.4 Regression Testing
+
+Existing functionality must not break during redesign or architectural improvements.
+
+Create or update appropriate unit, integration, and end-to-end tests.
+
+Automate repetitive validation wherever possible.
+
+---
+
+# 15. Required Execution Strategy
+
+Do not immediately start making random visual changes.
+
+Follow a structured process.
+
+## Phase 1 — Complete Product and Codebase Audit
+
+Inspect the entire existing application.
+
+Understand:
+
+- Current functionality.
+- Existing UI/UX.
+- Application architecture.
+- Technology stack.
+- Native integrations.
+- Existing dependencies.
+- Performance bottlenecks.
+- Known bugs.
+- Incomplete functionality.
+- Ubuntu compatibility.
+
+Pay particular attention to the existing screenshot selection overlay and annotation toolbar.
+
+Document exactly what makes the current screenshot interface visually poor, confusing, inefficient, or inconsistent.
+
+Establish a baseline quality assessment.
+
+Evaluate the application across:
+
+- UI/UX.
+- Visual design.
+- Functional completeness.
+- Performance.
+- Reliability.
+- Architecture.
+- Security.
+- Accessibility.
+- Ubuntu integration.
+- Maintainability.
+
+Use measurable evidence wherever possible.
+
+Do not artificially increase the score.
+
+## Phase 2 — Competitor and Technical Research
+
+Research the reference companies and applications.
+
+Inspect actual workflows, design guidelines, technical documentation, and implementation approaches.
+
+Give specific attention to Flameshot's capture interface and interactions.
+
+Prepare a concise research summary.
+
+Identify:
+
+- What we should adopt.
+- What we should improve.
+- What we should avoid.
+- What opportunities our application has.
+
+Use sources to support important technical and design decisions.
+
+## Phase 3 — Product Architecture and UI/UX Planning
+
+Before implementation, establish:
+
+- Information architecture.
+- Navigation structure.
+- Screen hierarchy.
+- Component hierarchy.
+- User workflows.
+- Feature placement.
+- Design system.
+- Interaction patterns.
+- Ubuntu integration.
+- Recording architecture.
+- Clipboard architecture.
+- Screenshot overlay architecture.
+- Annotation toolbar structure.
+
+Ensure the complete product experience is coherent.
+
+## Phase 4 — Implementation
+
+Implement the improvements in a systematic order.
+
+Prioritize:
+
+1. Critical bugs and broken workflows.
+2. Architecture and reliability.
+3. Screenshot capture and overlay redesign.
+4. Screenshot annotation and redaction.
+5. Core recording experience.
+6. Clipboard experience.
+7. Ubuntu system integration.
+8. UI/UX redesign across the application.
+9. Performance optimization.
+10. Advanced features.
+11. Packaging and distribution.
+
+This is a suggested order. Adjust it when dependencies or technical findings justify a different sequence.
+
+Do not leave core functionality broken while working on visual polish.
+
+## Phase 5 — Continuous Quality Validation
+
+After implementing each major module:
+
+- Build the application.
+- Run relevant tests.
+- Perform real-world workflow tests.
+- Check for regressions.
+- Measure performance.
+- Review UI consistency.
+- Review the actual interactive interface.
+- Fix discovered problems.
+
+For screenshot capture specifically, test the overlay in different screen positions, with different selection dimensions, and on different display configurations.
+
+Do not move forward while major issues remain unresolved.
+
+## Phase 6 — Final Production Validation
+
+Validate the complete product from a user's perspective.
+
+Perform a clean Ubuntu installation and test the packaged application.
+
+Verify that the application works outside the development environment.
+
+Prepare production-ready documentation.
+
+---
+
+# 16. Design Quality Expectations
+
+I expect the final application to feel like a carefully crafted commercial desktop product.
+
+Use these principles throughout development:
+
+### Simplicity
+
+Complex functionality should be easy to understand.
+
+### Consistency
+
+Components should behave consistently across the product.
+
+### Efficiency
+
+Common tasks should require minimal interaction.
+
+### Discoverability
+
+Important features should be easy to find without cluttering the interface.
+
+### Responsiveness
+
+The application should react immediately to user input.
+
+### Reliability
+
+Important operations should work predictably and recover gracefully from failures.
+
+### Accessibility
+
+Keyboard navigation, focus management, contrast, and appropriate interaction targets must be considered.
+
+### Restraint
+
+Do not add visual or functional elements without a clear purpose.
+
+### Craftsmanship
+
+Pay attention to spacing, typography, alignment, icons, animation, component states, and small interaction details.
+
+**Do not confuse visual complexity with product quality.**
+
+The screenshot selection interface deserves the same level of design attention as the main dashboard.
+
+---
+
+# 17. Mandatory Deliverables
+
+At the end of the work, provide:
+
+1. Complete codebase audit.
+2. Initial quality assessment and final quality assessment.
+3. Competitor research findings.
+4. Design philosophy and UI/UX architecture.
+5. Updated information architecture.
+6. Implemented design system.
+7. Completed feature improvements.
+8. Screenshot overlay and annotation-toolbar redesign.
+9. Screenshot and annotation improvements.
+10. Audio and video quality decisions.
+11. Clipboard improvements.
+12. Ubuntu desktop integration.
+13. Installation and packaging workflow.
+14. Performance measurements.
+15. Testing results.
+16. Known limitations.
+17. Updated documentation.
+18. Production build.
+19. Installation instructions.
+20. Remaining technical issues, if any.
+
+Clearly distinguish completed features from partially implemented or unsupported functionality.
+
+Never claim that something is complete without validating it.
+
+---
+
+# 18. Non-Negotiable Rules
+
+These rules must be followed throughout the project.
+
+1. Do not make superficial UI changes and call them a redesign.
+2. Do not add features simply to increase the feature count.
+3. Do not compromise existing functionality.
+4. Do not introduce unnecessary dependencies.
+5. Do not overengineer simple problems.
+6. Do not ignore Ubuntu-specific behavior.
+7. Do not assume Wayland and X11 behave identically.
+8. Do not sacrifice performance for visual effects.
+9. Do not block the UI during background operations.
+10. Do not silently discard recordings or clipboard data.
+11. Do not ignore errors or hide technical limitations.
+12. Do not consider a development build equivalent to a production installation.
+13. Do not declare completion without testing.
+14. Do not artificially inflate quality scores.
+15. Do not stop after preparing recommendations when implementation is possible.
+16. Do not consider the screenshot annotation toolbar complete merely because its buttons work.
+17. Do not use arbitrary toolbar layouts without studying established screenshot applications.
+18. Do not allow screenshot controls to overlap important capture content unnecessarily.
+19. Do not prioritize visual decoration over usability.
+20. Do not allow screenshot interface improvements to introduce capture delays or responsiveness problems.
+
+When a proposed improvement introduces substantial technical complexity, explain its value and trade-offs before implementing it.
+
+When the preferred approach is not technically feasible, research and implement the best practical alternative.
+
+Preserve existing project decisions and technology choices unless there is a demonstrable technical reason to change them.
+
+Do not ask me to repeatedly approve routine implementation decisions.
+
+Make reasonable engineering decisions independently, document important trade-offs, and continue systematically.
+
+---
+
+# 19. Final Objective
+
+I am not looking for an application that simply has more features or looks better in screenshots.
+
+I want an application that is genuinely excellent to use every day.
+
+It must:
+
+- Look premium.
+- Feel polished.
+- Be intuitive.
+- Start quickly.
+- Respond immediately.
+- Capture screenshots reliably.
+- Provide an exceptionally designed screenshot selection and annotation experience.
+- Record high-quality audio and video.
+- Manage clipboard history intelligently.
+- Integrate naturally with Ubuntu.
+- Remain stable during extended usage.
+- Use system resources efficiently.
+- Protect user privacy.
+- Be maintainable for future development.
+- Be straightforward to install and update.
+
+The overall experience should combine the strongest design and engineering principles of leading technology products while establishing its own clear identity.
+
+Think like a product designer, principal software architect, Linux desktop engineer, multimedia engineer, performance specialist, and QA lead.
+
+**Do not settle for acceptable. Do not optimize for the appearance of progress. Optimize for a genuinely excellent product.**
+
+The current quality is approximately 5/10.
+
+The objective is to identify the actual weaknesses, address their root causes, and raise every major dimension of the product to a demonstrably high standard.
+
+Build it with the level of research, attention to detail, engineering discipline, and product thinking expected from a world-class development team.
+
+---
+
+# 20. CRITICAL ADDITION: DEEP PERFORMANCE INVESTIGATION AND ELIMINATION OF LAG
+
+## 20.1 Current Performance Problem — Immediate Priority
+
+**The current application feels noticeably laggy, slow, and less responsive than a premium desktop application should feel. This is a significant existing weakness and must be treated as a critical engineering problem.**
+
+I do not want an application that looks beautiful but feels slow when interacting with it.
+
+Visual quality and performance must improve together.
+
+My expectation is that every important interaction should feel immediate, smooth, and predictable.
+
+The application should feel lightweight, fast, and responsive, even when multiple features are being used.
+
+Do not apply superficial optimizations or make assumptions about what is causing the lag.
+
+**Conduct deep technical research, profile the existing application, identify the actual performance bottlenecks, understand their root causes, and fix them properly.**
+
+Performance optimization must cover the entire application, including every individual tool, background process, native integration, and shared component.
+
+## 20.2 Research Performance Engineering Used by Established Applications
+
+Research how established desktop applications and professional tools achieve excellent performance.
+
+Study relevant engineering practices from:
+
+- Apple desktop applications and macOS engineering.
+- Google Chrome and performance engineering.
+- Electron performance and optimization guidance.
+- OBS Studio and real-time media processing.
+- Flameshot and screenshot processing.
+- CopyQ and clipboard management.
+- FFmpeg and multimedia processing.
+- PipeWire and Linux audio architecture.
+- Other relevant high-performance desktop applications.
+
+Prioritize official documentation, engineering blogs, technical papers, implementation details, benchmarks, and open-source source code.
+
+Understand how professional applications manage:
+
+- UI responsiveness.
+- Background processing.
+- CPU utilization.
+- GPU utilization.
+- Memory allocation.
+- Large image processing.
+- Real-time video capture.
+- Audio processing.
+- Clipboard monitoring.
+- Database operations.
+- Rendering.
+- Storage operations.
+- Thread scheduling.
+- IPC communication.
+- Resource lifecycle.
+
+Do not simply collect optimization tips.
+
+Understand the underlying implementation techniques and determine which ones are appropriate for our actual architecture.
+
+## 20.3 Establish a Performance Baseline Before Making Changes
+
+First, measure the current application.
+
+Do not optimize blindly.
+
+Profile the application in realistic scenarios.
+
+Measure:
+
+**Startup performance**
+- Cold startup time.
+- Warm startup time.
+- Time until the application becomes interactive.
+- Time taken to initialize background services.
+- Unnecessary work during startup.
+
+**UI performance**
+- Interaction latency.
+- Rendering time.
+- Frame consistency.
+- Input responsiveness.
+- Navigation delays.
+- Component rendering frequency.
+- Main-thread blocking.
+- Animation smoothness.
+
+**Resource consumption**
+- Idle CPU consumption.
+- Active CPU consumption.
+- RAM usage.
+- Peak memory usage.
+- GPU utilization.
+- Disk activity.
+- Background process count.
+
+**Media performance**
+- Screenshot capture latency.
+- Screenshot editor responsiveness.
+- Image loading time.
+- Annotation rendering performance.
+- Recording startup latency.
+- Recording frame stability.
+- Audio latency.
+- Encoding throughput.
+- Playback responsiveness.
+
+**Clipboard performance**
+- Time required to capture clipboard content.
+- Clipboard history retrieval.
+- Search latency.
+- Database write performance.
+- Large image clipboard handling.
+- Memory usage during prolonged operation.
+
+Use appropriate tools such as:
+
+- Chrome DevTools Performance and Memory panels.
+- Electron performance diagnostics.
+- Node.js profiling.
+- Linux `perf`.
+- `htop` or equivalent process monitoring.
+- Memory profiling tools.
+- GPU monitoring tools.
+- FFmpeg benchmarking.
+- Database query profiling.
+- Rendering and frame-time measurements.
+- Relevant native Linux diagnostic tools.
+
+Choose tools based on the actual technology and bottleneck being investigated.
+
+Create a before-and-after performance report.
+
+## 20.4 Tool-by-Tool Performance Optimization
+
+Do not optimize only the main dashboard and assume that the entire application is now fast.
+
+Investigate every major tool independently.
+
+### A. Screenshot Capture Performance
+
+Research and optimize:
+
+- Screenshot initialization.
+- Display enumeration.
+- Region selection responsiveness.
+- Full-screen capture.
+- Window capture.
+- Multi-monitor capture.
+- High-DPI support.
+- Image acquisition.
+- Image decoding.
+- Image encoding.
+- Clipboard export.
+- File writing.
+
+Identify unnecessary processing steps and avoid redundant image copies.
+
+Ensure that the capture interface appears immediately.
+
+Optimize large screenshots without freezing the application.
+
+### B. Screenshot Editor Performance
+
+Investigate:
+
+- Canvas rendering.
+- Image loading.
+- Annotation rendering.
+- Selection calculations.
+- Blur processing.
+- Pixelation processing.
+- Undo/redo architecture.
+- Image transformations.
+- Export operations.
+- Memory allocation.
+
+Evaluate appropriate techniques such as:
+
+- Offscreen processing.
+- Efficient rendering.
+- Incremental updates.
+- Dirty-region rendering.
+- Efficient history management.
+- Worker threads.
+- GPU acceleration where justified.
+- Image caching with memory limits.
+
+Do not introduce these techniques automatically.
+
+Choose the most appropriate solution based on measured performance and implementation complexity.
+
+Ensure that drawing, selecting, moving, resizing, and editing annotations feel immediate.
+
+### C. Blur and Pixelation Performance
+
+Blur must remain responsive even for large selected regions.
+
+Research efficient algorithms for:
+
+- Gaussian blur.
+- Box blur.
+- Pixelation.
+- Region-based processing.
+- Repeated blur operations.
+
+Avoid unnecessarily processing the entire image when only a small region changes.
+
+Prevent UI freezes during expensive operations.
+
+Maintain correct output quality and permanent-redaction behavior.
+
+### D. Screen Recording Performance
+
+Investigate the entire recording pipeline:
+
+1. Screen capture.
+2. Frame acquisition.
+3. Frame conversion.
+4. Frame transfer.
+5. Encoding.
+6. Audio capture.
+7. Audio processing.
+8. Synchronization.
+9. Container writing.
+10. Finalization.
+
+Identify bottlenecks at every stage.
+
+Optimize:
+
+- Frame delivery.
+- Frame pacing.
+- Encoding.
+- CPU usage.
+- GPU usage.
+- Memory consumption.
+- Buffer management.
+- Audio-video synchronization.
+- Storage throughput.
+
+Research hardware acceleration and software fallback behavior.
+
+Ensure that a recording does not make the entire application sluggish.
+
+The UI must remain responsive while recording continues.
+
+Test sustained recording rather than relying on short demonstration recordings.
+
+### E. Audio Recording Performance
+
+Investigate:
+
+- Audio device initialization.
+- Device enumeration.
+- Buffer sizing.
+- Audio capture latency.
+- Sample-rate conversion.
+- Audio processing.
+- Noise reduction.
+- Audio encoding.
+- Synchronization.
+
+Ensure that audio processing does not unnecessarily consume CPU resources.
+
+Avoid excessive buffering that increases latency.
+
+Avoid buffer sizes that create instability or audio dropouts.
+
+Select appropriate configurations through testing.
+
+### F. Video Playback Performance
+
+Optimize:
+
+- Media loading.
+- Metadata extraction.
+- Thumbnail generation.
+- Playback initialization.
+- Seeking.
+- Timeline interaction.
+- Audio-video synchronization.
+- Resource cleanup.
+
+Avoid loading entire large media files into application memory.
+
+Use efficient decoding and appropriate native playback capabilities.
+
+Ensure that opening one recording does not unnecessarily affect other application modules.
+
+### G. Clipboard Performance
+
+Investigate:
+
+- Monitoring implementation.
+- Clipboard event handling.
+- Duplicate detection.
+- Image processing.
+- Content serialization.
+- Database insertion.
+- Database reads.
+- Full-text search.
+- History rendering.
+- Preview generation.
+- Retention cleanup.
+
+Avoid continuously processing unchanged clipboard content.
+
+Avoid storing large binary data inefficiently in memory.
+
+Use an appropriate storage architecture.
+
+The clipboard manager must remain lightweight even after running for several hours.
+
+### H. Search and Media Library Performance
+
+Optimize:
+
+- Search indexing.
+- Filtering.
+- Sorting.
+- Pagination or virtualization.
+- Thumbnail loading.
+- Metadata retrieval.
+- Database queries.
+- Large history collections.
+
+The interface should remain responsive with thousands of clipboard entries, screenshots, and recordings, subject to reasonable hardware limits.
+
+Do not load or render an unnecessarily large collection simultaneously.
+
+### I. Application Navigation and UI Rendering
+
+Investigate:
+
+- React rendering behavior.
+- Component re-renders.
+- State updates.
+- Context usage.
+- Expensive computations.
+- Large component trees.
+- Unnecessary subscriptions.
+- Animation performance.
+- Layout recalculations.
+- Event listeners.
+- Memory retention.
+
+Optimize component architecture where necessary.
+
+Evaluate:
+
+- Memoization.
+- Lazy loading.
+- Code splitting.
+- Virtualization.
+- Efficient state management.
+- Debouncing.
+- Throttling.
+- Asynchronous computation.
+
+Apply these only when profiling demonstrates a benefit.
+
+Do not introduce memoization everywhere or make the code unnecessarily complicated.
+
+### J. Database and Storage Performance
+
+Investigate:
+
+- Database schema.
+- Indexing.
+- Query execution.
+- Transaction handling.
+- Connection management.
+- Large binary storage.
+- Metadata retrieval.
+- Search performance.
+- Cleanup operations.
+- Backup operations.
+
+Avoid blocking UI interactions with synchronous database or file operations.
+
+Use appropriate asynchronous access patterns.
+
+Ensure that background cleanup does not interfere with active recording or capture operations.
+
+## 20.5 Electron, Node.js and IPC Performance
+
+Because the application uses a desktop architecture, investigate the complete Electron and Node.js performance model.
+
+Review:
+
+- Main process responsibilities.
+- Renderer process workload.
+- Preload scripts.
+- IPC message frequency.
+- IPC payload size.
+- Worker threads.
+- Child processes.
+- Native modules.
+- Event loops.
+- Garbage collection.
+- Process lifecycle.
+
+Do not perform expensive image, video, audio, or database processing on the renderer's main thread.
+
+Avoid transferring unnecessarily large binary payloads through IPC.
+
+Use suitable streaming, file-based transfer, worker-thread, or native-processing approaches where appropriate.
+
+Ensure clean separation between:
+
+- User interface.
+- Application orchestration.
+- Screenshot processing.
+- Multimedia processing.
+- Clipboard management.
+- Database operations.
+- Operating-system integration.
+
+The application's main interface must remain responsive regardless of background activity.
+
+## 20.6 Background Resource Management
+
+The application may run continuously in the Ubuntu background.
+
+This makes resource efficiency extremely important.
+
+Investigate:
+
+- Idle CPU consumption.
+- Background polling.
+- Periodic tasks.
+- Clipboard listeners.
+- Media monitoring.
+- Event subscriptions.
+- Timers.
+- File watchers.
+- Background processes.
+- Memory leaks.
+
+Implement event-driven behavior wherever appropriate.
+
+Do not continuously scan files, poll devices, or perform unnecessary checks.
+
+Ensure that unnecessary work stops when the relevant feature is inactive.
+
+Dispose of unused resources.
+
+Prevent orphaned child processes.
+
+Ensure that closing the main window does not accidentally terminate required background functionality, and that quitting the application properly releases all resources.
+
+## 20.7 Perceived Performance and User Experience
+
+Actual processing speed is important, but perceived performance also matters.
+
+Research how professional applications make interactions feel responsive.
+
+Implement appropriate techniques:
+
+- Immediate acknowledgement of user actions.
+- Optimistic UI updates where safe.
+- Background processing.
+- Progressive loading.
+- Skeleton loading only where useful.
+- Efficient thumbnails.
+- Non-blocking notifications.
+- Clear processing indicators.
+- Responsive cancellation.
+- Meaningful operation progress.
+
+Do not introduce fake progress indicators or unnecessary loading screens.
+
+An operation should appear immediate when it genuinely is immediate.
+
+When an operation takes longer, communicate its progress clearly.
+
+Users should never feel that the application has frozen when an operation is running.
+
+## 20.8 Establish Measurable Performance Targets
+
+After the initial audit, establish realistic performance targets based on:
+
+- Existing hardware.
+- Ubuntu environment.
+- Application architecture.
+- Expected usage.
+- Industry benchmarks.
+- Practical engineering constraints.
+
+Create a performance scorecard.
+
+Include measurable targets for:
+
+- Startup time.
+- Time to interactive.
+- Common interaction latency.
+- Screenshot capture.
+- Image editing.
+- Recording startup.
+- Recording stability.
+- Clipboard capture.
+- Clipboard search.
+- Library loading.
+- CPU usage.
+- RAM usage.
+- Background resource consumption.
+
+Use percentile-based measurements where appropriate, rather than relying only on average results.
+
+Distinguish between:
+
+- Cold and warm startup.
+- Idle and active usage.
+- Small and large files.
+- Short and extended sessions.
+- Software and hardware encoding.
+
+Do not invent performance achievements.
+
+Report actual results and disclose remaining bottlenecks.
+
+## 20.9 Performance Regression Prevention
+
+Performance improvements must not disappear with future development.
+
+Establish repeatable benchmarks for critical workflows.
+
+Where practical:
+
+- Automate performance tests.
+- Track important performance metrics.
+- Detect regressions.
+- Monitor memory usage during extended sessions.
+- Test large data collections.
+- Validate recording stability.
+- Compare performance across builds.
+
+Every major feature implementation must be evaluated for its performance impact.
+
+A new feature must not make unrelated existing tools slower without a justified reason.
+
+## 20.10 Final Performance Acceptance Criteria
+
+The application must not be considered production-ready until the following expectations are satisfied:
+
+1. The application launches quickly and becomes interactive without unnecessary delays.
+2. Navigation feels immediate.
+3. Buttons and controls respond promptly.
+4. Screenshot capture does not freeze the interface.
+5. Screenshot editing remains smooth with large images.
+6. Blur and pixelation do not unnecessarily freeze the UI.
+7. Screen recording does not make other application interactions sluggish.
+8. Audio capture remains stable without unnecessary resource consumption.
+9. Video playback and seeking feel responsive.
+10. Clipboard monitoring remains lightweight.
+11. Clipboard history remains fast as the collection grows.
+12. Search and filtering remain responsive.
+13. The application does not accumulate excessive memory during extended usage.
+14. Background processes do not consume unnecessary CPU resources.
+15. Closing and restarting the application does not leave orphaned processes.
+16. Performance remains acceptable on realistic Ubuntu hardware.
+17. All optimizations preserve functionality and reliability.
+
+## 20.11 Most Important Performance Instruction
+
+**Do not accept the current application's laggy behavior as normal.**
+
+I want every tool to feel properly engineered, lightweight, and fast.
+
+Do not simply increase hardware requirements to hide inefficient implementation.
+
+Do not sacrifice media quality, screenshot quality, clipboard reliability, or application functionality merely to improve benchmark numbers.
+
+Find the right balance between:
+
+- Speed.
+- Quality.
+- Resource efficiency.
+- Reliability.
+- User experience.
+- Maintainability.
+
+Research deeply, profile properly, identify root causes, implement the appropriate optimizations, and validate the results.
+
+**The final application should feel snappy and responsive throughout its entire lifecycle—not just when the dashboard first opens.**
+
+Performance is not a final polishing task. It is a fundamental product requirement that must influence every architectural decision, every tool implementation, every interaction, and every release.
+
+**A premium-looking application that feels laggy is not a premium application. Fix the underlying engineering problems and make the entire product genuinely fast.**
+
+---
+
+# FINAL SCREENSHOT EXPERIENCE REQUIREMENT
+
+The screenshot capture interface is one of the most important product touchpoints.
+
+The existing capture toolbar currently looks poor. I specifically want this weakness corrected through genuine product design and engineering work.
+
+Study Flameshot properly, understand the reasons behind its successful capture workflow, and create a significantly more polished experience.
+
+When I trigger screenshot capture, I should immediately see a clean and professional selection interface.
+
+When I select an area, the annotation tools should appear in an intelligently positioned, well-organized toolbar.
+
+Every tool should be recognizable, accessible, and comfortable to use.
+
+The toolbar must adapt to the selection position and available screen space.
+
+There must be no random positioning, awkward spacing, inconsistent icons, excessive buttons, overlapping controls, or poorly designed contextual menus.
+
+The entire experience—from triggering capture to selecting, annotating, blurring, copying, and saving—should feel like a carefully engineered premium desktop product.
+
+**Do not settle for a toolbar that merely works. Build one that feels genuinely excellent to use.**

@@ -1,0 +1,12 @@
+{
+  "name": "OmniCapture Studio",
+  "description": "Local-first desktop productivity suite uniting screenshot capture with live privacy redaction, annotation studio, screen recording, clipboard history, and workflow automation.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone",
+    "display-capture"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

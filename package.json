@@ -1,0 +1,51 @@
+{
+  "name": "omnicapture-studio",
+  "private": true,
+  "version": "1.2.0",
+  "description": "Local-first screenshot capture, live privacy redaction, annotation studio, screen recording, and clipboard suite",
+  "author": "OmniCapture Studio Contributors <dev@omnicapture.local>",
+  "license": "MIT",
+  "homepage": "https://github.com/omnicapture/omnicapture-studio",
+  "type": "module",
+  "main": "dist-electron/main.cjs",
+  "desktopName": "omnicapture-studio.desktop",
+  "scripts": {
+    "dev": "tsx server.ts",
+    "dev:electron": "npm run build:electron && bash -c 'set -e; PORT=\"${PORT:-3000}\"; tsx server.ts & SRV=$!; trap \"kill $SRV 2>/dev/null || true; wait $SRV 2>/dev/null || true\" EXIT INT TERM; ready=0; for _ in $(seq 1 60); do kill -0 $SRV 2>/dev/null || exit 1; if node -e \"fetch(process.argv[1]).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\" \"http://127.0.0.1:${PORT}/api/health\"; then ready=1; break; fi; sleep 0.5; done; [ \"$ready\" -eq 1 ] || { echo \"Dev server did not become ready on port ${PORT}\" >&2; exit 1; }; EXTRA=(); [ ! -u node_modules/electron/dist/chrome-sandbox ] && EXTRA+=(--no-sandbox); env -u ELECTRON_RUN_AS_NODE APP_URL=\"http://127.0.0.1:${PORT}\" electron \"${EXTRA[@]}\" .'",
+    "start": "tsx server.ts",
+    "build": "vite build",
+    "build:electron": "esbuild electron/main.ts --bundle --platform=node --format=cjs --packages=external --outfile=dist-electron/main.cjs && esbuild electron/preload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/preload.cjs",
+    "package:ubuntu": "bash scripts/package-ubuntu.sh",
+    "preview": "vite preview",
+    "clean": "rm -rf dist dist-electron release server.js",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@google/genai": "^2.4.0",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "dotenv": "^17.2.3",
+    "express": "^4.21.2",
+    "jsqr": "^1.4.0",
+    "lucide-react": "^0.546.0",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1",
+    "tesseract.js": "^7.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.1",
+    "autoprefixer": "^10.4.21",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.0",
+    "tailwindcss": "^4.3.3",
+    "tsx": "^4.21.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.0"
+  }
+}

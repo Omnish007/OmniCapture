@@ -1,0 +1,42 @@
+# Dependencies
+node_modules/
+
+# Build & Electron packaging outputs
+/build/
+/dist/
+/dist-electron/
+/release/
+*.deb
+*.AppImage
+*.snap
+*.tsbuildinfo
+
+# Local runtime data (SQLite DB, captures, recordings, backups, OCR cache)
+/data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.tmp
+
+# Tests & coverage
+/coverage/
+/test-results/
+/playwright-report/
+
+# Logs & environment
+*.log
+npm-debug.log*
+.env*
+!.env.example
+
+# OS, editors & local AI tool cache
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+.aistudio/

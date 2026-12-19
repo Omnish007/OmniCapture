@@ -1,0 +1,25 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=OmniCapture Studio
+GenericName=Screen Capture, Recording & Clipboard Suite
+Comment=Local-first screenshot capture, live privacy redaction, screen recording, and clipboard history
+Exec=omnicapture-studio %U
+Icon=omnicapture
+Terminal=false
+Categories=Utility;Graphics;AudioVideo;
+StartupNotify=true
+StartupWMClass=omnicapture-studio
+Actions=CaptureRegion;RecordingStudio;ClipboardHistory;
+
+[Desktop Action CaptureRegion]
+Name=Capture Region
+Exec=omnicapture-studio --capture-region
+
+[Desktop Action RecordingStudio]
+Name=Screen Recording Studio
+Exec=omnicapture-studio --recording
+
+[Desktop Action ClipboardHistory]
+Name=Quick Clipboard History
+Exec=omnicapture-studio --clipboard
