@@ -51,7 +51,7 @@ export function OcrResultModal({
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-overlay-scrim)] backdrop-blur-[4px] p-4"
     >
-      <div className="modal-enter w-full max-w-xl rounded-[var(--radius-xl)] bg-[var(--color-bg-elevated)] ring-1 ring-[var(--color-border-default)] shadow-[var(--shadow-surface-lg)] overflow-hidden">
+      <div className="modal-enter w-full max-w-xl rounded-[20px] bg-[var(--color-bg-elevated)] ring-1 ring-[var(--color-border-default)] shadow-[var(--shadow-surface-lg)] overflow-hidden">
         <div className="flex items-center justify-between gap-3 border-b border-[var(--color-border-subtle)] px-6 py-4">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-primary-subtle)] text-[var(--color-primary-text)] shrink-0">
@@ -109,7 +109,7 @@ export function OcrResultModal({
                 value={state.text || 'No readable text detected in this capture.'}
                 rows={10}
                 aria-label="Extracted OCR text"
-                className="w-full resize-y rounded-[var(--radius-md)] bg-[var(--color-bg-subtle)] p-4 font-mono text-[13px] leading-relaxed text-[var(--color-text-primary)] focus:outline-none"
+                className="w-full resize-y rounded-[var(--radius-md)] bg-[var(--color-bg-canvas)]/85 p-4 font-mono text-[13px] leading-relaxed text-[var(--color-text-primary)] ring-1 ring-[var(--color-border-subtle)] focus:outline-none focus:ring-[var(--color-focus-ring)]"
               />
             </>
           )}

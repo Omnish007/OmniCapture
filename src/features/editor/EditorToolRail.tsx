@@ -96,7 +96,7 @@ export function EditorFloatingDock({
     <div
       role="toolbar"
       aria-label="Annotation tools"
-      className="flex max-w-full items-center gap-1 overflow-x-auto rounded-[16px] bg-[var(--color-bg-surface)] p-1.5 ring-1 ring-[var(--color-border-subtle)] shadow-[0_14px_34px_-10px_rgba(15,23,42,0.22)]"
+      className="flex max-w-full items-center gap-1 overflow-x-auto rounded-[18px] bg-gradient-to-b from-white/[0.98] to-slate-50/[0.98] dark:from-[#1f2430]/96 dark:to-[#11141b]/96 p-1.5 ring-1 ring-slate-900/12 dark:ring-white/[0.12] shadow-[0_20px_48px_-12px_rgba(15,23,42,0.28),inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[0_20px_48px_-12px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.16)] backdrop-blur-2xl"
     >
       {TOOL_GROUPS.map((group, gIdx) => (
         <React.Fragment key={gIdx}>

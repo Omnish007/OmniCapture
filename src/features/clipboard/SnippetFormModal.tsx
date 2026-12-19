@@ -55,11 +55,11 @@ export function SnippetFormModal({
       aria-label={`Fill snippet ${snippet.title}`}
       data-testid="snippet-form-modal"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-overlay-scrim)] p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-overlay-scrim)] backdrop-blur-[4px] p-4"
     >
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-xl rounded-[var(--radius-xl)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] shadow-[var(--shadow-surface-lg)] overflow-hidden"
+        className="modal-enter w-full max-w-xl rounded-[20px] bg-[var(--color-bg-elevated)] ring-1 ring-[var(--color-border-default)] shadow-[var(--shadow-surface-lg)] overflow-hidden"
       >
         <div className="flex items-center justify-between gap-3 border-b border-[var(--color-border-subtle)] px-6 py-4">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -92,7 +92,7 @@ export function SnippetFormModal({
                   <select
                     value={values[field.key] ?? ''}
                     onChange={(e) => setValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
-                    className="h-10 w-full rounded-[var(--radius-md)] bg-[var(--color-bg-subtle)] px-3 text-[14px] text-[var(--color-text-primary)]"
+                    className="h-10 w-full rounded-[var(--radius-md)] bg-[var(--color-bg-canvas)]/85 px-3 text-[14px] text-[var(--color-text-primary)] ring-1 ring-[var(--color-border-default)] focus:outline-none focus:ring-[var(--color-focus-ring)]"
                   >
                     {field.options.map((opt) => (
                       <option key={opt} value={opt}>{opt}</option>
@@ -105,7 +105,7 @@ export function SnippetFormModal({
                     value={values[field.key] ?? ''}
                     onChange={(e) => setValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
                     placeholder={`Enter ${field.label.toLowerCase()}…`}
-                    className="w-full rounded-[var(--radius-md)] bg-[var(--color-bg-subtle)] p-3 text-[14px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)]"
+                    className="w-full rounded-[var(--radius-md)] bg-[var(--color-bg-canvas)]/85 p-3 text-[14px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] ring-1 ring-[var(--color-border-default)] focus:outline-none focus:ring-[var(--color-focus-ring)]"
                   />
                 ) : (
                   <input
@@ -114,7 +114,7 @@ export function SnippetFormModal({
                     value={values[field.key] ?? ''}
                     onChange={(e) => setValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
                     placeholder={field.defaultValue || `Enter ${field.label.toLowerCase()}…`}
-                    className="h-10 w-full rounded-[var(--radius-md)] bg-[var(--color-bg-subtle)] px-3.5 text-[14px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)]"
+                    className="h-10 w-full rounded-[var(--radius-md)] bg-[var(--color-bg-canvas)]/85 px-3.5 text-[14px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] ring-1 ring-[var(--color-border-default)] focus:outline-none focus:ring-[var(--color-focus-ring)]"
                   />
                 )}
               </label>
@@ -123,7 +123,7 @@ export function SnippetFormModal({
 
           <div className="space-y-1.5 border-t border-[var(--color-border-subtle)] pt-4">
             <p className="text-[12px] font-medium text-[var(--color-text-muted)]">Live Preview</p>
-            <pre className="whitespace-pre-wrap rounded-[var(--radius-md)] bg-[var(--color-bg-subtle)] p-3.5 font-mono text-[12px] leading-relaxed text-[var(--color-text-primary)]">
+            <pre className="whitespace-pre-wrap rounded-[var(--radius-md)] bg-[var(--color-bg-canvas)]/85 p-3.5 font-mono text-[12px] leading-relaxed text-[var(--color-text-primary)] ring-1 ring-[var(--color-border-subtle)]">
               {previewText}
             </pre>
           </div>

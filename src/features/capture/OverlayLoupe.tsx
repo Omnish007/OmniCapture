@@ -344,10 +344,10 @@ export function OverlayMagnifierLoupe({
     <div
       ref={(el) => { handlesRef.current.root = el; }}
       style={{ transform: `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)` }}
-      className="pointer-events-none fixed left-0 top-0 z-40 will-change-transform overflow-hidden rounded-[12px] border border-slate-900/12 dark:border-white/20 bg-white/[0.97] dark:bg-zinc-900/[0.97] shadow-[0_12px_28px_-8px_rgba(15,23,42,0.34)]"
+      className="pointer-events-none fixed left-0 top-0 z-40 will-change-transform overflow-hidden rounded-[14px] bg-gradient-to-b from-white/[0.98] to-slate-50/[0.98] dark:from-[#1f2430]/96 dark:to-[#11141b]/96 ring-1 ring-slate-900/12 dark:ring-white/[0.14] shadow-[0_18px_38px_-10px_rgba(15,23,42,0.38),inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[0_18px_38px_-10px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-2xl"
     >
       <canvas ref={(el) => { handlesRef.current.canvas = el; }} width={116} height={116} className="block" />
-      <div className="flex items-center justify-between gap-2 border-t border-slate-900/8 dark:border-white/12 px-2 py-1 font-mono text-[10px] tabular-nums text-slate-700 dark:text-zinc-200">
+      <div className="flex items-center justify-between gap-2 border-t border-slate-900/[0.08] dark:border-white/[0.09] px-2.5 py-1.5 font-mono text-[10px] tabular-nums text-slate-700 dark:text-zinc-200">
         <span ref={(el) => { handlesRef.current.coord = el; }}>{Math.round(initialPos.x)},{Math.round(initialPos.y)}</span>
         <span className="inline-flex items-center gap-1">
           <span

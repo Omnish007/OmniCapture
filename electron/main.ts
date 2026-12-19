@@ -1163,6 +1163,15 @@ export async function startElectronShell(explicitUrl = process.env.APP_URL): Pro
     m === 'pen' || m === 'highlighter' || m === 'arrow' || m === 'rect' || m === 'ellipse' || m === 'line';
 
   const applyEffectsMode = async (next: EffectsMode) => {
+    // Keep Wayland effectsWindow strictly draw-only so Spotlight never creates an extra Alt+Tab window.
+    if (isWaylandSession && next === 'spotlight') {
+      effectsMode = 'off';
+      effectsInteractive = false;
+      await syncEffectsOverlayVisibility();
+      syncCursorPolling();
+      broadcastEffectsState();
+      return getEffectsState();
+    }
     effectsMode = next;
     effectsInteractive =
       isDrawingMode(next) ||

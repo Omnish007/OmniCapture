@@ -463,9 +463,9 @@ export function QuickClipboardPopover({
             </div>
           ) : (
             <>
-              <pre className="line-clamp-2 whitespace-pre-wrap break-words font-mono text-[11px] leading-snug text-[var(--color-text-secondary)]">
+              <p className="line-clamp-2 whitespace-pre-wrap break-words font-sans text-[11.5px] leading-snug text-[var(--color-text-secondary)]">
                 {activeItem.textContent}
-              </pre>
+              </p>
               <div className="flex items-center justify-between gap-1">
                 <div className="flex items-center gap-1">
                   {([

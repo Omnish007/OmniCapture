@@ -490,7 +490,7 @@ export function AnnotationEditorModal({
           </div>
 
           {/* Floating Bottom-Right Zoom Controls */}
-          <div className="absolute bottom-5 right-5 z-20 hidden sm:flex items-center gap-0.5 rounded-[12px] bg-[var(--color-bg-surface)] px-1.5 py-1 text-[12px] ring-1 ring-[var(--color-border-subtle)] shadow-[var(--shadow-surface-sm)]">
+          <div className="absolute bottom-5 right-5 z-20 hidden sm:flex items-center gap-0.5 rounded-[14px] bg-gradient-to-b from-white/[0.98] to-slate-50/[0.98] dark:from-[#1f2430]/96 dark:to-[#11141b]/96 px-1.5 py-1 text-[12px] ring-1 ring-slate-900/12 dark:ring-white/[0.12] shadow-[0_14px_32px_-10px_rgba(15,23,42,0.26),inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[0_14px_32px_-10px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-2xl">
             <button type="button" onClick={() => setZoom((z) => Math.max(0.4, Number((z - 0.15).toFixed(2))))} aria-label="Zoom out" className="rounded-[7px] p-1.5 text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"><ZoomOut className="h-3.5 w-3.5" /></button>
             <button type="button" onClick={() => setZoom(1)} title="Reset zoom to 100%" className="w-12 rounded-[6px] py-1 text-center font-mono tabular-nums text-[var(--color-text-primary)] hover:bg-[var(--color-bg-subtle)]">{Math.round(zoom * 100)}%</button>
             <button type="button" onClick={() => setZoom((z) => Math.min(2.5, Number((z + 0.15).toFixed(2))))} aria-label="Zoom in" className="rounded-[7px] p-1.5 text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"><ZoomIn className="h-3.5 w-3.5" /></button>
@@ -525,7 +525,7 @@ export function AnnotationEditorModal({
                 }
                 setTextDraft(null);
               }}
-              className="fixed z-50 flex items-center gap-2 rounded-[12px] border border-[var(--color-border-strong)] bg-[var(--color-bg-surface)] p-2 shadow-[0_16px_38px_-10px_rgba(15,23,42,0.3)]"
+              className="modal-enter fixed z-50 flex items-center gap-2 rounded-[14px] bg-gradient-to-b from-white/[0.98] to-slate-50/[0.98] dark:from-[#1f2430]/96 dark:to-[#11141b]/96 p-2 ring-1 ring-slate-900/12 dark:ring-white/[0.14] shadow-[0_18px_42px_-10px_rgba(15,23,42,0.34),inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[0_18px_42px_-10px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-2xl"
             >
               <span className="h-3.5 w-3.5 shrink-0 rounded-full border border-[var(--color-border-default)]" style={{ backgroundColor: color }} aria-hidden="true" />
               <input
@@ -576,7 +576,7 @@ export function AnnotationEditorModal({
         ref={dropperBadgeRef}
         aria-hidden="true"
         style={{ opacity: 0, transform: 'translate3d(-999px, -999px, 0)' }}
-        className="pointer-events-none fixed left-0 top-0 z-[60] flex items-center gap-2 rounded-[10px] border border-[var(--color-border-strong)] bg-[var(--color-bg-surface)] px-2.5 py-1.5 shadow-[0_12px_28px_-8px_rgba(15,23,42,0.34)] transition-opacity duration-75"
+        className="pointer-events-none fixed left-0 top-0 z-[60] flex items-center gap-2 rounded-[12px] bg-gradient-to-b from-white/[0.98] to-slate-50/[0.98] dark:from-[#1f2430]/96 dark:to-[#11141b]/96 px-2.5 py-1.5 ring-1 ring-slate-900/12 dark:ring-white/[0.14] shadow-[0_14px_30px_-8px_rgba(15,23,42,0.34),inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[0_14px_30px_-8px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-xl transition-opacity duration-75"
       >
         <span ref={dropperSwatchRef} className="h-4 w-4 rounded-full border border-[var(--color-border-strong)]" />
         <span ref={dropperHexRef} className="font-mono text-[11.5px] font-semibold text-[var(--color-text-primary)]">#2563EB</span>

@@ -70,11 +70,11 @@ export function ToolSettingsModal({
       aria-modal="true"
       aria-label={headerMeta.title}
       data-testid={`tool-settings-modal-${tool}`}
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/35 p-4"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-[var(--color-overlay-scrim)] backdrop-blur-[4px] p-4"
     >
       <form
         onSubmit={(e) => void handleSave(e)}
-        className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-[20px] bg-[var(--color-bg-surface)] shadow-[0_26px_64px_-18px_rgba(15,23,42,0.38)] ring-1 ring-[var(--color-border-default)]"
+        className="modal-enter flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-[20px] bg-[var(--color-bg-elevated)] shadow-[var(--shadow-surface-lg)] ring-1 ring-[var(--color-border-default)]"
       >
         <div className="flex items-start justify-between gap-4 border-b border-[var(--color-border-subtle)] px-6 py-4">
           <div className="flex items-start gap-3">
@@ -156,7 +156,7 @@ export function ToolSettingsModal({
                     max={365}
                     value={draft.clipboard.retentionDays}
                     onChange={(e) => setDraft({ ...draft, clipboard: { ...draft.clipboard, retentionDays: Number(e.target.value) || 30 } })}
-                    className="h-9 w-full rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-canvas)] px-3 font-mono text-[12.5px]"
+                    className="h-9 w-full rounded-[var(--radius-md)] bg-[var(--color-bg-canvas)]/85 px-3 font-mono text-[12.5px] ring-1 ring-[var(--color-border-default)] focus:outline-none focus:ring-[var(--color-focus-ring)]"
                   />
                 </label>
                 <label className="block space-y-1">
@@ -167,7 +167,7 @@ export function ToolSettingsModal({
                     max={60}
                     value={Math.round(draft.clipboard.deduplicateWindowMs / 1000)}
                     onChange={(e) => setDraft({ ...draft, clipboard: { ...draft.clipboard, deduplicateWindowMs: (Number(e.target.value) || 0) * 1000 } })}
-                    className="h-9 w-full rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-canvas)] px-3 font-mono text-[12.5px]"
+                    className="h-9 w-full rounded-[var(--radius-md)] bg-[var(--color-bg-canvas)]/85 px-3 font-mono text-[12.5px] ring-1 ring-[var(--color-border-default)] focus:outline-none focus:ring-[var(--color-focus-ring)]"
                   />
                 </label>
                 <label className="block space-y-1">
@@ -177,12 +177,12 @@ export function ToolSettingsModal({
                     value={excludedText}
                     onChange={(e) => setExcludedText(e.target.value)}
                     placeholder="1Password, Bitwarden"
-                    className="h-9 w-full rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-canvas)] px-3 text-[12.5px]"
+                    className="h-9 w-full rounded-[var(--radius-md)] bg-[var(--color-bg-canvas)]/85 px-3 text-[12.5px] ring-1 ring-[var(--color-border-default)] focus:outline-none focus:ring-[var(--color-focus-ring)]"
                   />
                 </label>
               </div>
 
-              <div className="divide-y divide-[var(--color-border-subtle)] rounded-[14px] border border-[var(--color-border-subtle)] px-4">
+              <div className="divide-y divide-[var(--color-border-subtle)] rounded-[14px] bg-[var(--color-bg-canvas)]/45 px-4 ring-1 ring-[var(--color-border-subtle)]">
                 {[
                   { label: 'Clipboard monitoring', desc: 'Automatically track copied text, links, colors, and images.', checked: draft.clipboard.monitoringEnabled, set: (v: boolean) => setDraft({ ...draft, clipboard: { ...draft.clipboard, monitoringEnabled: v } }) },
                   { label: 'Auto-organize by type', desc: 'Route code, links, colors, and images into smart collections.', checked: draft.clipboard.autoOrganizeEnabled, set: (v: boolean) => setDraft({ ...draft, clipboard: { ...draft.clipboard, autoOrganizeEnabled: v } }) },
@@ -231,7 +231,7 @@ export function ToolSettingsModal({
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <label className="block space-y-1">
                   <span className="text-[12px] font-medium text-[var(--color-text-secondary)]">Format</span>
-                  <select value={draft.capture.outputFormat} onChange={(e) => setDraft({ ...draft, capture: { ...draft.capture, outputFormat: e.target.value as 'png' | 'jpeg' | 'webp' } })} className="h-9 w-full rounded-[var(--radius-md)] bg-[var(--color-bg-canvas)] px-3 text-[13px]">
+                  <select value={draft.capture.outputFormat} onChange={(e) => setDraft({ ...draft, capture: { ...draft.capture, outputFormat: e.target.value as 'png' | 'jpeg' | 'webp' } })} className="h-9 w-full rounded-[var(--radius-md)] bg-[var(--color-bg-canvas)]/85 px-3 text-[13px] ring-1 ring-[var(--color-border-default)] focus:outline-none focus:ring-[var(--color-focus-ring)]">
                     <option value="png">PNG</option>
                     <option value="jpeg">JPEG</option>
                     <option value="webp">WebP</option>
@@ -239,11 +239,11 @@ export function ToolSettingsModal({
                 </label>
                 <label className="block space-y-1">
                   <span className="text-[12px] font-medium text-[var(--color-text-secondary)]">Delay (sec)</span>
-                  <input type="number" min={0} max={15} value={draft.capture.delaySeconds} onChange={(e) => setDraft({ ...draft, capture: { ...draft.capture, delaySeconds: Number(e.target.value) || 0 } })} className="h-9 w-full rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-canvas)] px-3 font-mono text-[13px]" />
+                  <input type="number" min={0} max={15} value={draft.capture.delaySeconds} onChange={(e) => setDraft({ ...draft, capture: { ...draft.capture, delaySeconds: Number(e.target.value) || 0 } })} className="h-9 w-full rounded-[var(--radius-md)] bg-[var(--color-bg-canvas)]/85 px-3 font-mono text-[13px] ring-1 ring-[var(--color-border-default)] focus:outline-none focus:ring-[var(--color-focus-ring)]" />
                 </label>
                 <label className="block space-y-1">
                   <span className="text-[12px] font-medium text-[var(--color-text-secondary)]">Aspect Preset</span>
-                  <select value={draft.capture.aspectPreset} onChange={(e) => setDraft({ ...draft, capture: { ...draft.capture, aspectPreset: e.target.value as AspectPreset } })} className="h-9 w-full rounded-[var(--radius-md)] bg-[var(--color-bg-canvas)] px-3 text-[13px]">
+                  <select value={draft.capture.aspectPreset} onChange={(e) => setDraft({ ...draft, capture: { ...draft.capture, aspectPreset: e.target.value as AspectPreset } })} className="h-9 w-full rounded-[var(--radius-md)] bg-[var(--color-bg-canvas)]/85 px-3 text-[13px] ring-1 ring-[var(--color-border-default)] focus:outline-none focus:ring-[var(--color-focus-ring)]">
                     <option value="free">Free</option>
                     <option value="16:9">16:9</option>
                     <option value="4:3">4:3</option>
@@ -252,7 +252,7 @@ export function ToolSettingsModal({
                 </label>
               </div>
 
-              <div className="divide-y divide-[var(--color-border-subtle)] rounded-[14px] border border-[var(--color-border-subtle)] px-4">
+              <div className="divide-y divide-[var(--color-border-subtle)] rounded-[14px] bg-[var(--color-bg-canvas)]/45 px-4 ring-1 ring-[var(--color-border-subtle)]">
                 {[
                   { label: 'Copy to clipboard after capture', checked: draft.capture.copyAfterCapture, set: (v: boolean) => setDraft({ ...draft, capture: { ...draft.capture, copyAfterCapture: v } }) },
                   { label: 'Open Annotation Studio after capture', checked: draft.capture.openEditorAfterCapture, set: (v: boolean) => setDraft({ ...draft, capture: { ...draft.capture, openEditorAfterCapture: v } }) },
@@ -283,7 +283,7 @@ export function ToolSettingsModal({
                 </div>
                 <label className="block space-y-1">
                   <span className="text-[12px] font-medium text-[var(--color-text-secondary)]">Default Source</span>
-                  <select value={draft.recording.defaultMode} onChange={(e) => setDraft({ ...draft, recording: { ...draft.recording, defaultMode: e.target.value as RecordingMode } })} className="h-9 w-full rounded-[var(--radius-md)] bg-[var(--color-bg-canvas)] px-3 text-[13px]">
+                  <select value={draft.recording.defaultMode} onChange={(e) => setDraft({ ...draft, recording: { ...draft.recording, defaultMode: e.target.value as RecordingMode } })} className="h-9 w-full rounded-[var(--radius-md)] bg-[var(--color-bg-canvas)]/85 px-3 text-[13px] ring-1 ring-[var(--color-border-default)] focus:outline-none focus:ring-[var(--color-focus-ring)]">
                     <option value="screen">Screen</option>
                     <option value="window">Window</option>
                     <option value="region">Region</option>
@@ -293,7 +293,7 @@ export function ToolSettingsModal({
                 </label>
                 <label className="block space-y-1">
                   <span className="text-[12px] font-medium text-[var(--color-text-secondary)]">Quality</span>
-                  <select value={draft.recording.qualityPreset} onChange={(e) => setDraft({ ...draft, recording: { ...draft.recording, qualityPreset: e.target.value as RecordingQuality } })} className="h-9 w-full rounded-[var(--radius-md)] bg-[var(--color-bg-canvas)] px-3 text-[13px]">
+                  <select value={draft.recording.qualityPreset} onChange={(e) => setDraft({ ...draft, recording: { ...draft.recording, qualityPreset: e.target.value as RecordingQuality } })} className="h-9 w-full rounded-[var(--radius-md)] bg-[var(--color-bg-canvas)]/85 px-3 text-[13px] ring-1 ring-[var(--color-border-default)] focus:outline-none focus:ring-[var(--color-focus-ring)]">
                     <option value="draft">Draft</option>
                     <option value="balanced">Balanced</option>
                     <option value="high">High</option>
@@ -302,12 +302,12 @@ export function ToolSettingsModal({
                 <label className="block space-y-1">
                   <span className="text-[12px] font-medium text-[var(--color-text-secondary)]">Frame Rate &amp; Countdown</span>
                   <div className="grid grid-cols-2 gap-2">
-                    <select value={draft.recording.frameRate} onChange={(e) => setDraft({ ...draft, recording: { ...draft.recording, frameRate: Number(e.target.value) } })} className="h-9 w-full rounded-[var(--radius-md)] bg-[var(--color-bg-canvas)] px-2.5 text-[12.5px]">
+                    <select value={draft.recording.frameRate} onChange={(e) => setDraft({ ...draft, recording: { ...draft.recording, frameRate: Number(e.target.value) } })} className="h-9 w-full rounded-[var(--radius-md)] bg-[var(--color-bg-canvas)]/85 px-2.5 text-[12.5px] ring-1 ring-[var(--color-border-default)] focus:outline-none focus:ring-[var(--color-focus-ring)]">
                       <option value={24}>24 fps</option>
                       <option value={30}>30 fps</option>
                       <option value={60}>60 fps</option>
                     </select>
-                    <input type="number" min={0} max={10} value={draft.recording.countdownSeconds} onChange={(e) => setDraft({ ...draft, recording: { ...draft.recording, countdownSeconds: Number(e.target.value) || 0 } })} className="h-9 w-full rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-canvas)] px-2.5 font-mono text-[12.5px]" title="Countdown seconds" />
+                    <input type="number" min={0} max={10} value={draft.recording.countdownSeconds} onChange={(e) => setDraft({ ...draft, recording: { ...draft.recording, countdownSeconds: Number(e.target.value) || 0 } })} className="h-9 w-full rounded-[var(--radius-md)] bg-[var(--color-bg-canvas)]/85 px-2.5 font-mono text-[12.5px] ring-1 ring-[var(--color-border-default)] focus:outline-none focus:ring-[var(--color-focus-ring)]" title="Countdown seconds" />
                   </div>
                 </label>
               </div>
@@ -353,7 +353,7 @@ export function ToolSettingsModal({
                 </div>
               </div>
 
-              <div className="divide-y divide-[var(--color-border-subtle)] rounded-[14px] border border-[var(--color-border-subtle)] px-4">
+              <div className="divide-y divide-[var(--color-border-subtle)] rounded-[14px] bg-[var(--color-bg-canvas)]/45 px-4 ring-1 ring-[var(--color-border-subtle)]">
                 {[
                   { label: 'Smart Auto-Zoom enabled', checked: draft.recording.autoZoomEnabled, set: (v: boolean) => setDraft({ ...draft, recording: { ...draft.recording, autoZoomEnabled: v } }) },
                   { label: 'Record microphone by default', checked: draft.recording.recordMicrophone, set: (v: boolean) => setDraft({ ...draft, recording: { ...draft.recording, recordMicrophone: v } }) },

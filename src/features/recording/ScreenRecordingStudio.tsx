@@ -213,9 +213,15 @@ export const ScreenRecordingStudio = React.memo(function ScreenRecordingStudio({
     liveDrawToolRef.current = next;
     setLiveDrawTool(next);
     if (status === 'recording' || status === 'paused') {
-      void window.omniDesktop?.setEffectsMode?.(next);
+      void window.omniDesktop?.setEffectsMode?.(next)?.then((res) => {
+        if (next === 'spotlight' && res && res.mode === 'off') {
+          liveDrawToolRef.current = 'off';
+          setLiveDrawTool('off');
+          onNotify('On Wayland, Spotlight is added cleanly in the Timeline Editor after recording (no extra Alt+Tab window).');
+        }
+      });
     }
-  }, [status]);
+  }, [onNotify, status]);
 
   useEffect(() => {
     void window.omniDesktop?.setEffectsPrefs?.({

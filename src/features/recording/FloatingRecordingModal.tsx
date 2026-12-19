@@ -272,18 +272,27 @@ export function FloatingRecordingModal({
   }, [emitToggleFeedback, setRemoteEffectsMode, settings.recording.liveDrawKey]);
 
   const toggleSpotlightEffect = useCallback(() => {
+    if (!cursorTrackingRef.current) {
+      // Wayland Option 1: keep effectsWindow strictly draw-only so no extra Alt+Tab window appears.
+      emitToggleFeedback({
+        feature: 'spotlight',
+        label: 'Spotlight',
+        stateLabel: 'In Timeline',
+        active: false,
+        shortcut: settings.recording.spotlightKey,
+      });
+      onNotify('On Wayland, Spotlight is added cleanly in the Timeline Editor after recording (no extra Alt+Tab window).');
+      return;
+    }
     const next = effectsModeRef.current === 'spotlight' ? 'off' : 'spotlight';
     setRemoteEffectsMode(next);
     emitToggleFeedback({
       feature: 'spotlight',
       label: 'Spotlight',
-      stateLabel: next === 'spotlight' ? (cursorTrackingRef.current ? 'ON' : 'Aim & Lock') : 'OFF',
+      stateLabel: next === 'spotlight' ? 'ON' : 'OFF',
       active: next === 'spotlight',
       shortcut: settings.recording.spotlightKey,
     });
-    if (next === 'spotlight' && !cursorTrackingRef.current) {
-      onNotify('Click anywhere on screen to lock Spotlight (or edit Spotlight smoothly on the Timeline after recording).');
-    }
   }, [emitToggleFeedback, onNotify, setRemoteEffectsMode, settings.recording.spotlightKey]);
 
   const toggleZoomEffect = useCallback(() => {

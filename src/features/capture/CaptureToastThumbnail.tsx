@@ -72,7 +72,7 @@ export function CaptureToastThumbnail({
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       aria-label="Recent capture quick actions"
-      className={`fixed bottom-5 right-5 z-50 w-[296px] overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-elevated)] shadow-[var(--shadow-surface-lg)] ${
+      className={`fixed bottom-5 right-5 z-50 w-[296px] overflow-hidden rounded-[20px] bg-[var(--color-bg-elevated)] ring-1 ring-[var(--color-border-default)] shadow-[var(--shadow-surface-lg)] ${
         exiting ? 'thumb-overlay-exit' : 'thumb-overlay-enter'
       }`}
     >

@@ -325,7 +325,7 @@ export const OverlayToolbar = React.memo(function OverlayToolbar(props: OverlayT
       {showSettingsDrawer && isDrawTool(activeTool) && (
         <div
           data-testid="overlay-tool-options"
-          className="overlay-drop-enter flex flex-wrap items-center justify-between gap-4 rounded-[12px] border border-slate-900/12 dark:border-white/15 bg-white/[0.98] dark:bg-zinc-900/[0.97] px-3.5 py-2 text-[12px] text-slate-700 dark:text-zinc-200 shadow-[0_12px_30px_-8px_rgba(15,23,42,0.28)]"
+          className="overlay-drop-enter flex flex-wrap items-center justify-between gap-4 rounded-[16px] bg-gradient-to-b from-white/[0.98] to-slate-50/[0.98] dark:from-[#1f2430]/96 dark:to-[#11141b]/96 px-3.5 py-2 text-[12px] text-slate-700 dark:text-zinc-200 ring-1 ring-slate-900/12 dark:ring-white/[0.12] shadow-[0_18px_40px_-10px_rgba(15,23,42,0.34),inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[0_18px_40px_-10px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-2xl"
         >
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[11px] font-semibold uppercase tracking-[0.05em] text-slate-500 dark:text-zinc-400">
@@ -374,10 +374,10 @@ export const OverlayToolbar = React.memo(function OverlayToolbar(props: OverlayT
       {showSettingsDrawer && isPrivacyTool(activeTool) && (
         <div
           data-testid="overlay-tool-options"
-          className="overlay-drop-enter flex flex-wrap items-center justify-between gap-4 rounded-[12px] border border-slate-900/12 dark:border-white/15 bg-white/[0.98] dark:bg-zinc-900/[0.97] px-3.5 py-2 text-[12px] text-slate-700 dark:text-zinc-200 shadow-[0_12px_30px_-8px_rgba(15,23,42,0.28)]"
+          className="overlay-drop-enter flex flex-wrap items-center justify-between gap-4 rounded-[16px] bg-gradient-to-b from-white/[0.98] to-slate-50/[0.98] dark:from-[#1f2430]/96 dark:to-[#11141b]/96 px-3.5 py-2 text-[12px] text-slate-700 dark:text-zinc-200 ring-1 ring-slate-900/12 dark:ring-white/[0.12] shadow-[0_18px_40px_-10px_rgba(15,23,42,0.34),inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[0_18px_40px_-10px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-2xl"
         >
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="inline-flex items-center gap-0.5 rounded-[8px] bg-slate-100/90 dark:bg-white/[0.07] p-0.5">
+            <div className="inline-flex items-center gap-0.5 rounded-[10px] bg-slate-900/[0.06] dark:bg-black/35 p-0.5 ring-1 ring-inset ring-slate-900/[0.05] dark:ring-white/[0.06]">
               <button
                 type="button"
                 onClick={() => setMaskShape('rect')}

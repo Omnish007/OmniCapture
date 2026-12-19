@@ -144,34 +144,36 @@ export function ScrollingStitchModal({
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-overlay-scrim)] p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-overlay-scrim)] backdrop-blur-[4px] p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Scrolling Capture Stitcher"
       data-testid="scrolling-stitch-modal"
     >
-      <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-strong)] bg-[var(--color-bg-surface)] shadow-[var(--shadow-surface-lg)]">
-        <header className="flex items-center justify-between gap-4 border-b border-[var(--color-border-subtle)] px-4 py-3">
-          <div className="flex items-center gap-2">
-            <Layers className="h-4 w-4 text-[var(--color-primary)]" />
-            <h2 className="font-[var(--font-display)] text-base font-semibold text-[var(--color-text-primary)]">
+      <div className="modal-enter flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-[20px] bg-[var(--color-bg-elevated)] ring-1 ring-[var(--color-border-default)] shadow-[var(--shadow-surface-lg)]">
+        <header className="flex items-center justify-between gap-4 border-b border-[var(--color-border-subtle)] px-6 py-4">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-primary-subtle)] text-[var(--color-primary-text)] shrink-0">
+              <Layers className="h-4 w-4" />
+            </span>
+            <h2 className="font-[var(--font-display)] text-[15.5px] font-semibold text-[var(--color-text-primary)]">
               Scrolling & Multi-Segment Stitcher
             </h2>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close stitcher" className="rounded p-1 hover:bg-[var(--color-bg-subtle)]">
+          <button type="button" onClick={onClose} aria-label="Close stitcher" className="rounded-[var(--radius-sm)] p-1.5 text-[var(--color-text-muted)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]">
             <X className="h-4 w-4" />
           </button>
         </header>
 
         <div className="grid flex-1 min-h-0 grid-cols-1 lg:grid-cols-12">
-          <div className="lg:col-span-4 space-y-4 overflow-y-auto border-r border-[var(--color-border-subtle)] p-4 text-xs">
+          <div className="lg:col-span-4 space-y-5 overflow-y-auto border-r border-[var(--color-border-subtle)] p-5 text-xs">
             <label className="block">
               <span className="text-[var(--color-text-secondary)]">Output Title</span>
               <input
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="mt-1 h-9 w-full rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-canvas)] px-3 text-sm"
+                className="mt-1.5 h-9 w-full rounded-[var(--radius-md)] bg-[var(--color-bg-canvas)]/85 px-3 text-sm ring-1 ring-[var(--color-border-default)] focus:outline-none focus:ring-[var(--color-focus-ring)]"
               />
             </label>
 
@@ -201,7 +203,7 @@ export function ScrollingStitchModal({
                 </label>
               </div>
               {segments.map((seg) => (
-                <div key={seg.id} className="flex items-center justify-between rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2.5 py-2">
+                <div key={seg.id} className="flex items-center justify-between rounded-[var(--radius-sm)] bg-[var(--color-bg-canvas)]/80 px-3 py-2 ring-1 ring-[var(--color-border-subtle)]">
                   <span className="truncate font-medium">{seg.label} ({seg.canvas.width}×{seg.canvas.height})</span>
                   {segments.length > 1 && (
                     <button
@@ -223,12 +225,12 @@ export function ScrollingStitchModal({
             </div>
           </div>
 
-          <div className="lg:col-span-8 overflow-auto bg-[var(--color-bg-subtle)] p-4 flex justify-center">
-            <canvas ref={previewCanvasRef} className="max-w-full rounded-[var(--radius-sm)] border border-[var(--color-border-default)] shadow-[var(--shadow-surface-md)]" />
+          <div className="lg:col-span-8 overflow-auto bg-[var(--color-bg-canvas)]/75 p-6 flex justify-center">
+            <canvas ref={previewCanvasRef} className="max-w-full rounded-[var(--radius-md)] ring-1 ring-[var(--color-border-default)] shadow-[var(--shadow-surface-md)]" />
           </div>
         </div>
 
-        <footer className="flex items-center justify-end gap-2 border-t border-[var(--color-border-subtle)] px-4 py-3">
+        <footer className="flex items-center justify-end gap-2.5 border-t border-[var(--color-border-subtle)] bg-[var(--color-bg-subtle)]/35 px-6 py-3.5">
           <Button variant="ghost" size="sm" onClick={onClose}>Cancel</Button>
           <Button variant="primary" size="sm" disabled={saving || segments.length === 0} onClick={() => void handleSave()}>
             <Save className="h-3.5 w-3.5" />
