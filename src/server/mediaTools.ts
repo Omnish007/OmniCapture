@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
 import type { DatabaseSync } from 'node:sqlite';
+import type { RecordingEffectSegment } from '../shared/contracts';
 import { deleteFtsEntry } from './db';
 import { getDataDirectories, resolveSafeDataPath } from './storage';
 
@@ -298,6 +299,221 @@ export async function optimizeRecordingAsset(absPath: string): Promise<Recording
   }
 }
 
+export function buildAtempoFilterChain(speed: number): string {
+  let rem = Math.max(0.25, Math.min(4, Number.isFinite(speed) ? speed : 1));
+  const stages: string[] = [];
+  while (rem > 2.0 + 1e-6) {
+    stages.push('atempo=2.0');
+    rem /= 2.0;
+  }
+  while (rem < 0.5 - 1e-6) {
+    stages.push('atempo=0.5');
+    rem /= 0.5;
+  }
+  stages.push(`atempo=${Number(rem.toFixed(4))}`);
+  return stages.join(',');
+}
+
+/**
+ * Parses FFmpeg `silencedetect` stderr lines and returns kept non-silent intervals
+ * with gentle breathing padding so spoken words are never clipped.
+ */
+export function parseSilenceDetectIntervals(
+  stderr: string,
+  durationMs: number,
+  minGapMs = 600,
+  paddingMs = 120,
+): Array<{ startMs: number; endMs: number }> {
+  const silences: Array<{ startMs: number; endMs: number }> = [];
+  let openStart: number | null = null;
+  for (const line of stderr.split(/\r?\n/)) {
+    const sm = line.match(/silence_start:\s*([0-9.]+)/);
+    if (sm) {
+      openStart = Math.round(Number(sm[1]) * 1000);
+      continue;
+    }
+    const em = line.match(/silence_end:\s*([0-9.]+)/);
+    if (em && openStart !== null) {
+      const endMs = Math.round(Number(em[1]) * 1000);
+      if (endMs - openStart >= minGapMs) {
+        silences.push({ startMs: openStart, endMs });
+      }
+      openStart = null;
+    }
+  }
+  if (openStart !== null && durationMs - openStart >= minGapMs) {
+    silences.push({ startMs: openStart, endMs: durationMs });
+  }
+  if (silences.length === 0) return [{ startMs: 0, endMs: durationMs }];
+
+  const kept: Array<{ startMs: number; endMs: number }> = [];
+  let cursor = 0;
+  for (const s of silences) {
+    const cutStart = Math.min(durationMs, s.startMs + paddingMs);
+    const cutEnd = Math.max(0, s.endMs - paddingMs);
+    if (cutStart - cursor >= 120) {
+      kept.push({ startMs: cursor, endMs: cutStart });
+    }
+    cursor = Math.max(cursor, cutEnd);
+  }
+  if (durationMs - cursor >= 120) {
+    kept.push({ startMs: cursor, endMs: durationMs });
+  }
+  return kept.length > 0 ? kept : [{ startMs: 0, endMs: durationMs }];
+}
+
+export function intersectSegments(
+  base: Array<{ startMs: number; endMs: number }>,
+  filter: Array<{ startMs: number; endMs: number }>,
+): Array<{ startMs: number; endMs: number }> {
+  const out: Array<{ startMs: number; endMs: number }> = [];
+  for (const a of base) {
+    for (const b of filter) {
+      const startMs = Math.max(a.startMs, b.startMs);
+      const endMs = Math.min(a.endMs, b.endMs);
+      if (endMs - startMs >= 120) out.push({ startMs, endMs });
+    }
+  }
+  return out;
+}
+
+export async function detectKeptSpeechSegments(
+  inputPath: string,
+  durationMs: number,
+  noiseDb = -35,
+  minSilenceSec = 0.7,
+): Promise<Array<{ startMs: number; endMs: number }> | null> {
+  const probe = await probeMediaEncoders();
+  const bin = probe.ffmpegAvailable ? probe.ffmpegPath : '/usr/bin/ffmpeg';
+  try {
+    const { stderr } = await execFileAsync(
+      bin,
+      [
+        '-hide_banner', '-nostats', '-i', inputPath,
+        '-af', `silencedetect=noise=${noiseDb}dB:d=${minSilenceSec}`,
+        '-vn', '-f', 'null', '-',
+      ],
+      { timeout: 30000, maxBuffer: 8 * 1024 * 1024 },
+    );
+    const kept = parseSilenceDetectIntervals(stderr || '', durationMs, Math.round(minSilenceSec * 1000), 120);
+    return kept;
+  } catch {
+    return null;
+  }
+}
+
+export function remapEffectsToKeptSegments(
+  effects: RecordingEffectSegment[],
+  keptSegments: Array<{ startMs: number; endMs: number }>,
+): RecordingEffectSegment[] {
+  if (!effects.length || !keptSegments.length) return [];
+  const out: RecordingEffectSegment[] = [];
+  let cursorMs = 0;
+  for (const seg of keptSegments) {
+    const segDur = seg.endMs - seg.startMs;
+    if (segDur < 100) continue;
+    for (const fx of effects) {
+      const ovStart = Math.max(seg.startMs, fx.startMs);
+      const ovEnd = Math.min(seg.endMs, fx.endMs);
+      if (ovEnd - ovStart >= 150) {
+        out.push({
+          ...fx,
+          id: `${fx.id}-${cursorMs}`,
+          startMs: Math.round(cursorMs + (ovStart - seg.startMs)),
+          endMs: Math.round(cursorMs + (ovEnd - seg.startMs)),
+        });
+      }
+    }
+    cursorMs += segDur;
+  }
+  return out;
+}
+
+/**
+ * Builds fast, CPU-friendly FFmpeg filter expressions for post-recording
+ * Zoom (smooth ramp via zoompan d=1) and Spotlight (dimmed outer frame + amber border).
+ */
+export function buildEffectsVideoFilters(
+  effects: RecordingEffectSegment[],
+  outWidth: number,
+  outHeight: number,
+  fps = 30,
+): string[] {
+  const valid = effects.filter((e) => e.endMs - e.startMs >= 150);
+  if (valid.length === 0) return [];
+  const filters: string[] = [];
+
+  const zooms = valid.filter((e) => e.kind === 'zoom');
+  if (zooms.length > 0) {
+    // Build smooth trapezoid ramp for each zoom segment using on/fps (exact frame time after fps=30)
+    const tExpr = `(on/${fps})`;
+    let zExpr = '1';
+    let cxExpr = '0.5';
+    let cyExpr = '0.5';
+    for (const z of zooms) {
+      const s = (z.startMs / 1000).toFixed(3);
+      const e = (z.endMs / 1000).toFixed(3);
+      const dur = Math.max(0.3, (z.endMs - z.startMs) / 1000);
+      const ramp = Math.min(0.32, dur * 0.25).toFixed(3);
+      const delta = (Math.max(1.15, Math.min(2.6, z.scale)) - 1).toFixed(3);
+      const activeCond = `between(${tExpr},${s},${e})`;
+      const rIn = `clip((${tExpr}-${s})/${ramp},0,1)`;
+      const rOut = `clip((${e}-${tExpr})/${ramp},0,1)`;
+      const segZ = `1+${delta}*min(${rIn},${rOut})`;
+      zExpr = `if(${activeCond},${segZ},${zExpr})`;
+      cxExpr = `if(${activeCond},${z.nx.toFixed(4)},${cxExpr})`;
+      cyExpr = `if(${activeCond},${z.ny.toFixed(4)},${cyExpr})`;
+    }
+    // Single outer zoompan pass with d=1 preserves exact frame count and audio sync
+    const xExpr = `max(0,min(iw-iw/zoom,(${cxExpr})*iw-iw/zoom/2))`;
+    const yExpr = `max(0,min(ih-ih/zoom,(${cyExpr})*ih-ih/zoom/2))`;
+    filters.push(
+      `zoompan=z='${zExpr}':x='${xExpr}':y='${yExpr}':d=1:s=${outWidth}x${outHeight}:fps=${fps}`,
+    );
+  }
+
+  const spotlights = valid.filter((e) => e.kind === 'spotlight');
+  for (const sp of spotlights) {
+    const s = (sp.startMs / 1000).toFixed(3);
+    const e = (sp.endMs / 1000).toFixed(3);
+    const en = `between(t,${s},${e})`;
+    const halfW = Math.round(Math.max(60, Math.min(outWidth * 0.45, Math.min(outWidth, outHeight) * sp.radius * 1.45)));
+    const halfH = Math.round(Math.max(48, Math.min(outHeight * 0.42, Math.min(outWidth, outHeight) * sp.radius * 1.05)));
+    const cx = Math.round(Math.max(halfW, Math.min(outWidth - halfW, sp.nx * outWidth)));
+    const cy = Math.round(Math.max(halfH, Math.min(outHeight - halfH, sp.ny * outHeight)));
+    const x0 = Math.max(0, cx - halfW);
+    const y0 = Math.max(0, cy - halfH);
+    const x1 = Math.min(outWidth, cx + halfW);
+    const y1 = Math.min(outHeight, cy + halfH);
+
+    // 4 fast dimmed rects strictly outside the spotlight box + clean warm border
+    if (y0 > 0) filters.push(`drawbox=x=0:y=0:w=${outWidth}:h=${y0}:color=black@0.54:t=fill:enable='${en}'`);
+    if (y1 < outHeight) filters.push(`drawbox=x=0:y=${y1}:w=${outWidth}:h=${outHeight - y1}:color=black@0.54:t=fill:enable='${en}'`);
+    if (x0 > 0) filters.push(`drawbox=x=0:y=${y0}:w=${x0}:h=${y1 - y0}:color=black@0.54:t=fill:enable='${en}'`);
+    if (x1 < outWidth) filters.push(`drawbox=x=${x1}:y=${y0}:w=${outWidth - x1}:h=${y1 - y0}:color=black@0.54:t=fill:enable='${en}'`);
+    filters.push(`drawbox=x=${x0}:y=${y0}:w=${x1 - x0}:h=${y1 - y0}:color=#fbbf24@0.85:t=3:enable='${en}'`);
+  }
+
+  return filters;
+}
+
+async function probeVideoDimensions(absPath: string): Promise<{ width: number; height: number }> {
+  try {
+    const { stdout } = await execFileAsync(
+      'ffprobe',
+      ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=s=x:p=0', absPath],
+      { timeout: 5000 },
+    );
+    const [w, h] = stdout.trim().split('x').map(Number);
+    if (Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0) {
+      return { width: w - (w % 2), height: h - (h % 2) };
+    }
+  } catch {
+    // fallback
+  }
+  return { width: 1280, height: 720 };
+}
+
 export async function transcodeToMp4(
   inputPath: string,
   outputPath: string,
@@ -305,10 +521,17 @@ export async function transcodeToMp4(
   trimEndSec?: number,
   keptSegments?: Array<{ startMs: number; endMs: number }>,
   codec: 'h264' | 'hevc' = 'h264',
-): Promise<{ ok: true; sizeBytes: number } | { ok: false; error: string }> {
+  options?: { speed?: number; skipSilence?: boolean; durationMs?: number; effects?: RecordingEffectSegment[] },
+): Promise<{ ok: true; sizeBytes: number; silenceTrimmedSegments?: number; effectsApplied?: number } | { ok: false; error: string }> {
   const probe = await probeMediaEncoders();
   const bin = probe.ffmpegAvailable ? probe.ffmpegPath : '/usr/bin/ffmpeg';
   const hasAudio = await probeHasAudioStream(inputPath);
+  const speed = Math.max(0.5, Math.min(4, Number.isFinite(options?.speed) ? Number(options?.speed) : 1));
+  const hasSpeedChange = Math.abs(speed - 1) > 0.01;
+  const ptsFactor = (1 / speed).toFixed(5);
+  const audioTempoFilter = buildAtempoFilterChain(speed);
+  const rawEffects = (options?.effects ?? []).filter((e) => e.endMs - e.startMs >= 150);
+  const dims = rawEffects.length > 0 ? await probeVideoDimensions(inputPath) : { width: 1280, height: 720 };
 
   const useHevc = codec === 'hevc' && probe.encoders.includes('libx265');
   const videoArgs = useHevc
@@ -316,7 +539,33 @@ export async function transcodeToMp4(
     : ['-c:v', 'libx264', '-preset', 'fast', '-tune', 'stillimage', '-crf', '18', '-pix_fmt', 'yuv420p', '-g', '120', '-movflags', '+faststart'];
   const audioArgs = hasAudio ? ['-c:a', 'aac', '-b:a', '128k'] : ['-an'];
 
-  const validSegments = (keptSegments ?? []).filter((s) => s.endMs - s.startMs >= 100);
+  let effectiveSegments = (keptSegments ?? []).filter((s) => s.endMs - s.startMs >= 100);
+  let silenceTrimmedSegments = 0;
+
+  if (options?.skipSilence && hasAudio && options.durationMs && options.durationMs > 1000) {
+    const speech = await detectKeptSpeechSegments(inputPath, options.durationMs);
+    if (speech && speech.length > 0) {
+      const baseRange =
+        effectiveSegments.length > 0
+          ? effectiveSegments
+          : [
+              {
+                startMs: Math.round((trimStartSec ?? 0) * 1000),
+                endMs:
+                  typeof trimEndSec === 'number' && trimEndSec > (trimStartSec ?? 0)
+                    ? Math.round(trimEndSec * 1000)
+                    : options.durationMs,
+              },
+            ];
+      const intersected = intersectSegments(baseRange, speech);
+      if (intersected.length > 0) {
+        silenceTrimmedSegments = Math.max(0, intersected.length - 1);
+        effectiveSegments = intersected;
+      }
+    }
+  }
+
+  const validSegments = effectiveSegments;
   if (validSegments.length > 1) {
     const filterParts: string[] = [];
     const concatInputs: string[] = [];
@@ -333,9 +582,13 @@ export async function transcodeToMp4(
       }
     });
 
+    const mappedEffects = remapEffectsToKeptSegments(rawEffects, validSegments);
+    const fxChain = buildEffectsVideoFilters(mappedEffects, dims.width, dims.height, 30);
+    const fxPart = fxChain.length > 0 ? `,${fxChain.join(',')}` : '';
+    const vSpeed = hasSpeedChange ? `,setpts=${ptsFactor}*PTS` : '';
     const concatFilter = hasAudio
-      ? `${concatInputs.join('')}concat=n=${validSegments.length}:v=1:a=1[cv][outa];[cv]fps=30,scale=trunc(iw/2)*2:trunc(ih/2)*2[outv]`
-      : `${concatInputs.join('')}concat=n=${validSegments.length}:v=1:a=0[cv];[cv]fps=30,scale=trunc(iw/2)*2:trunc(ih/2)*2[outv]`;
+      ? `${concatInputs.join('')}concat=n=${validSegments.length}:v=1:a=1[cv][ca];[cv]fps=30,scale=trunc(iw/2)*2:trunc(ih/2)*2${fxPart}${vSpeed}[outv];[ca]${hasSpeedChange ? audioTempoFilter : 'anull'}[outa]`
+      : `${concatInputs.join('')}concat=n=${validSegments.length}:v=1:a=0[cv];[cv]fps=30,scale=trunc(iw/2)*2:trunc(ih/2)*2${fxPart}${vSpeed}[outv]`;
     filterParts.push(concatFilter);
 
     const cutArgs = [
@@ -349,9 +602,9 @@ export async function transcodeToMp4(
     ];
 
     try {
-      await execFileAsync(bin, cutArgs, { timeout: 60000 });
+      await execFileAsync(bin, cutArgs, { timeout: 90000 });
       const stat = fs.statSync(outputPath);
-      return { ok: true, sizeBytes: stat.size };
+      return { ok: true, sizeBytes: stat.size, silenceTrimmedSegments, effectsApplied: mappedEffects.length };
     } catch (err) {
       return { ok: false, error: err instanceof Error ? err.message : 'FFmpeg multi-cut transcode failed' };
     }
@@ -359,6 +612,16 @@ export async function transcodeToMp4(
 
   const effectiveStart = validSegments.length === 1 ? validSegments[0].startMs / 1000 : trimStartSec;
   const effectiveEnd = validSegments.length === 1 ? validSegments[0].endMs / 1000 : trimEndSec;
+
+  const baseRange =
+    typeof effectiveStart === 'number' || typeof effectiveEnd === 'number'
+      ? [{
+          startMs: Math.round((effectiveStart ?? 0) * 1000),
+          endMs: Math.round((effectiveEnd ?? ((options?.durationMs ?? 0) / 1000 || 3600)) * 1000),
+        }]
+      : [];
+  const mappedEffects = baseRange.length > 0 ? remapEffectsToKeptSegments(rawEffects, baseRange) : rawEffects;
+  const fxChain = buildEffectsVideoFilters(mappedEffects, dims.width, dims.height, 30);
 
   const baseArgs: string[] = ['-y', '-hide_banner', '-loglevel', 'error'];
   if (typeof effectiveStart === 'number' && effectiveStart > 0) {
@@ -369,13 +632,20 @@ export async function transcodeToMp4(
     baseArgs.push('-to', String(effectiveEnd - (effectiveStart ?? 0)));
   }
 
+  const vfParts = [
+    'fps=30',
+    'scale=trunc(iw/2)*2:trunc(ih/2)*2',
+    ...fxChain,
+    ...(hasSpeedChange ? [`setpts=${ptsFactor}*PTS`] : []),
+  ];
+  const afArgs = hasAudio && hasSpeedChange ? ['-af', audioTempoFilter] : [];
   // Kooha pipeline.rs parity: libx264/libx265 require even dimensions (prevents odd-region transcode crashes).
-  const softwareArgs = [...baseArgs, '-vf', 'fps=30,scale=trunc(iw/2)*2:trunc(ih/2)*2', ...videoArgs, ...audioArgs, outputPath];
+  const softwareArgs = [...baseArgs, '-vf', vfParts.join(','), ...afArgs, ...videoArgs, ...audioArgs, outputPath];
 
   try {
-    await execFileAsync(bin, softwareArgs, { timeout: 45000 });
+    await execFileAsync(bin, softwareArgs, { timeout: 90000 });
     const stat = fs.statSync(outputPath);
-    return { ok: true, sizeBytes: stat.size };
+    return { ok: true, sizeBytes: stat.size, silenceTrimmedSegments, effectsApplied: mappedEffects.length };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'FFmpeg transcode failed' };
   }

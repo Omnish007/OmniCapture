@@ -95,7 +95,7 @@ export function SettingsDiagnosticsTab({
     : 0;
 
   return (
-    <div className="space-y-8" data-testid="diagnostics-panel">
+    <div className="space-y-9" data-testid="diagnostics-panel">
       {/* Executive Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--color-border-subtle)] pb-5">
         <div className="min-w-0 flex-1 space-y-1">
@@ -144,7 +144,7 @@ export function SettingsDiagnosticsTab({
         <>
           {/* KPI Strip */}
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <div className="rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-4 py-3.5">
+            <div className="rounded-[15px] ring-1 ring-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)]/75 px-5 py-4">
               <p className="text-[12px] font-medium text-[var(--color-text-muted)]">Library Footprint</p>
               <p className="mt-1.5 font-mono text-[22px] font-semibold tracking-[-0.02em] tabular-nums text-[var(--color-text-primary)]">
                 {formatBytes(storageSummary?.total ?? 0)}
@@ -154,7 +154,7 @@ export function SettingsDiagnosticsTab({
               </p>
             </div>
 
-            <div className="rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-4 py-3.5">
+            <div className="rounded-[15px] ring-1 ring-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)]/75 px-5 py-4">
               <p className="text-[12px] font-medium text-[var(--color-text-muted)]">Free Disk Space</p>
               <p className="mt-1.5 font-mono text-[22px] font-semibold tracking-[-0.02em] tabular-nums whitespace-nowrap text-[var(--color-text-primary)]">
                 {diagnostics.storageAudit ? formatDiskBytes(diagnostics.storageAudit.freeBytes) : '—'}
@@ -162,7 +162,7 @@ export function SettingsDiagnosticsTab({
               <p className="mt-0.5 text-[11.5px] text-[var(--color-text-muted)]">Local data volume</p>
             </div>
 
-            <div className="rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-4 py-3.5">
+            <div className="rounded-[15px] ring-1 ring-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)]/75 px-5 py-4">
               <p className="text-[12px] font-medium text-[var(--color-text-muted)]">Audit Hygiene</p>
               <p
                 className={`mt-1.5 font-mono text-[22px] font-semibold tracking-[-0.02em] tabular-nums ${
@@ -178,7 +178,7 @@ export function SettingsDiagnosticsTab({
               </p>
             </div>
 
-            <div className="rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-4 py-3.5">
+            <div className="rounded-[15px] ring-1 ring-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)]/75 px-5 py-4">
               <p className="text-[12px] font-medium text-[var(--color-text-muted)]">Recoverable Trash</p>
               <p className="mt-1.5 font-mono text-[22px] font-semibold tracking-[-0.02em] tabular-nums text-[var(--color-text-primary)]">
                 {trashedTotal}
@@ -191,7 +191,7 @@ export function SettingsDiagnosticsTab({
 
           {/* Stacked Storage Breakdown */}
           {storageSummary && (
-            <section className="rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] p-5 space-y-4">
+            <section className="rounded-[16px] ring-1 ring-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)]/75 p-6 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <HardDrive className="h-4 w-4 text-[var(--color-primary-text)]" />
@@ -254,7 +254,7 @@ export function SettingsDiagnosticsTab({
 
           {/* 2-Column Capabilities Matrix */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <section className="rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] overflow-hidden">
+            <section className="rounded-[16px] ring-1 ring-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)]/75 overflow-hidden">
               <div className="flex items-center gap-2 border-b border-[var(--color-border-subtle)] px-5 py-3.5">
                 <Monitor className="h-4 w-4 text-[var(--color-primary-text)]" />
                 <h3 className="font-[var(--font-display)] text-[14px] font-semibold text-[var(--color-text-primary)]">
@@ -295,7 +295,7 @@ export function SettingsDiagnosticsTab({
               </dl>
             </section>
 
-            <section className="rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] overflow-hidden">
+            <section className="rounded-[16px] ring-1 ring-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)]/75 overflow-hidden">
               <div className="flex items-center gap-2 border-b border-[var(--color-border-subtle)] px-5 py-3.5">
                 <Cpu className="h-4 w-4 text-[var(--color-primary-text)]" />
                 <h3 className="font-[var(--font-display)] text-[14px] font-semibold text-[var(--color-text-primary)]">
@@ -339,7 +339,7 @@ export function SettingsDiagnosticsTab({
           </div>
 
           {/* Maintenance Operations */}
-          <section className="rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-subtle)]/40 p-5 space-y-3.5">
+          <section className="rounded-[16px] ring-1 ring-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)]/55 p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="font-[var(--font-display)] text-[14px] font-semibold text-[var(--color-text-primary)]">
@@ -413,7 +413,7 @@ export function SettingsDiagnosticsTab({
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-[var(--color-border-subtle)] rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] overflow-hidden">
+              <div className="divide-y divide-[var(--color-border-subtle)] rounded-[16px] ring-1 ring-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)]/75 overflow-hidden">
                 {backups.map((b) => (
                   <div
                     key={b.fileName}

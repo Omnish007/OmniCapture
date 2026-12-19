@@ -138,6 +138,7 @@ export interface PasteStackEntry {
   clipboardId: string;
   label: string;
   textContent: string;
+  imageDataUrl?: string;
   contentType: string;
   pasteCount: number;
   lockedRepeat: boolean;

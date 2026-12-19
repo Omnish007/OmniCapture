@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Copy, GripHorizontal, PinOff, X } from 'lucide-react';
+import { Copy, GripHorizontal, X } from 'lucide-react';
 import { DEFAULT_APP_SETTINGS, type AppSettings, type CaptureMode, type ClipboardItem, type RecordingMode } from '../../shared/contracts';
 import { buildCaptureFilename } from '../../shared/domainLogic';
 import { api } from '../../lib/api';
@@ -231,13 +231,9 @@ export function StandaloneRecorderApp() {
     };
   }, []);
 
-  const handleStatusChange = useCallback((nextStatus: string) => {
+  const handleLayoutChange = useCallback((dims: { width: number; height: number; anchorRight?: boolean }) => {
     if (!window.omniDesktop?.resizeCurrentWindow) return;
-    if (nextStatus === 'recording' || nextStatus === 'paused' || nextStatus === 'finalizing') {
-      void window.omniDesktop.resizeCurrentWindow(364, 122);
-    } else {
-      void window.omniDesktop.resizeCurrentWindow(384, 388);
-    }
+    void window.omniDesktop.resizeCurrentWindow(dims.width, dims.height, Boolean(dims.anchorRight));
   }, []);
 
   const closeRecorder = useCallback(() => {
@@ -256,7 +252,7 @@ export function StandaloneRecorderApp() {
         standalone
         initialMode={initialMode}
         settings={settings}
-        onStatusChange={handleStatusChange}
+        onLayoutChange={handleLayoutChange}
         onSaveRecording={async (payload) => {
           const saved = await api.createRecording(payload);
           await window.omniDesktop?.showNotification?.('Recording saved', `${saved.title} saved to OmniCapture library.`);
@@ -285,12 +281,18 @@ export function StandalonePinApp() {
   const [opacity, setOpacity] = useState(0.98);
 
   useEffect(() => {
+    const prevHtmlBg = document.documentElement.style.background;
+    const prevBodyBg = document.body.style.background;
+    document.documentElement.style.background = 'transparent';
+    document.body.style.background = 'transparent';
     let active = true;
     window.omniDesktop?.getPinPayload?.(pinId).then((res) => {
       if (active && res) setPayload(res);
     });
     return () => {
       active = false;
+      document.documentElement.style.background = prevHtmlBg;
+      document.body.style.background = prevBodyBg;
     };
   }, [pinId]);
 
@@ -302,67 +304,69 @@ export function StandalonePinApp() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  if (!payload) return <div className="h-screen w-screen bg-slate-950" />;
+  if (!payload) return null;
 
   return (
-    <div
-      style={{ opacity }}
-      className="flex h-screen w-screen flex-col overflow-hidden bg-[var(--color-bg-surface)] ring-1 ring-[var(--color-border-strong)]"
-    >
+    <div className="h-screen w-screen p-1.5 bg-transparent">
       <div
-        style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
-        className="flex shrink-0 cursor-grab items-center justify-between border-b border-[var(--color-border-subtle)] bg-[var(--color-bg-subtle)] px-2.5 py-1.5 text-xs"
+        style={{ opacity, WebkitAppRegion: 'drag' } as React.CSSProperties}
+        className="group relative flex h-full w-full cursor-grab items-center justify-center overflow-hidden rounded-[14px] bg-zinc-950/90 shadow-[0_18px_46px_-10px_rgba(0,0,0,0.68)] ring-1 ring-white/15 active:cursor-grabbing"
       >
-        <div className="flex min-w-0 items-center gap-1.5 font-medium text-[var(--color-text-primary)]">
-          <GripHorizontal className="h-3.5 w-3.5 shrink-0 text-[var(--color-text-muted)]" />
-          <span className="truncate">{payload.title}</span>
-        </div>
+        <img
+          src={payload.dataUrl}
+          alt={payload.title}
+          draggable={false}
+          className="h-full w-full select-none object-contain"
+        />
+
+        {/* Auto-hiding minimal floating hover glass header */}
         <div
-          style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
-          className="flex shrink-0 items-center gap-1"
+          style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
+          className="pointer-events-none absolute inset-x-2 top-2 flex items-center justify-between gap-2 rounded-full bg-zinc-950/80 px-2.5 py-1 text-zinc-100 opacity-0 shadow-lg ring-1 ring-white/15 backdrop-blur-md transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100"
         >
-          <input
-            type="range"
-            min={0.35}
-            max={1}
-            step={0.05}
-            value={opacity}
-            onChange={(e) => setOpacity(Number(e.target.value))}
-            aria-label="Pin opacity"
-            className="w-16 accent-[var(--color-primary)]"
-          />
-          <button
-            type="button"
-            onClick={() => {
-              void window.omniDesktop?.copyImageDataUrl?.(payload.dataUrl).then(() => {
-                void window.omniDesktop?.showNotification?.('Pinned image copied', payload.title);
-              });
-            }}
-            aria-label="Copy pinned image"
-            className="rounded p-1 text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-muted)]"
+          <div className="flex min-w-0 items-center gap-1.5 text-[11px] font-medium">
+            <GripHorizontal className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
+            <span className="truncate">{payload.title}</span>
+          </div>
+          <div
+            style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+            className="flex shrink-0 items-center gap-1"
           >
-            <Copy className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => void window.omniDesktop?.closeCurrentWindow?.()}
-            aria-label="Close pin"
-            className="rounded p-1 text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-muted)]"
-          >
-            <PinOff className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => void window.omniDesktop?.closeCurrentWindow?.()}
-            aria-label="Dismiss pinned screenshot"
-            className="rounded p-1 text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-muted)]"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
+            <input
+              type="range"
+              min={0.35}
+              max={1}
+              step={0.05}
+              value={opacity}
+              onChange={(e) => setOpacity(Number(e.target.value))}
+              aria-label="Pin opacity"
+              title={`Opacity ${Math.round(opacity * 100)}%`}
+              className="h-1 w-14 cursor-pointer accent-blue-400"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                void window.omniDesktop?.copyImageDataUrl?.(payload.dataUrl).then(() => {
+                  void window.omniDesktop?.showNotification?.('Pinned image copied', payload.title);
+                });
+              }}
+              aria-label="Copy pinned image"
+              title="Copy image"
+              className="flex h-6 w-6 items-center justify-center rounded-full text-zinc-300 transition-colors hover:bg-white/15 hover:text-white"
+            >
+              <Copy className="h-3 w-3" />
+            </button>
+            <button
+              type="button"
+              onClick={() => void window.omniDesktop?.closeCurrentWindow?.()}
+              aria-label="Dismiss pinned screenshot"
+              title="Close (Esc)"
+              className="flex h-6 w-6 items-center justify-center rounded-full text-zinc-300 transition-colors hover:bg-rose-500/80 hover:text-white"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </div>
         </div>
-      </div>
-      <div className="flex flex-1 items-center justify-center overflow-hidden bg-slate-950 p-1">
-        <img src={payload.dataUrl} alt={payload.title} className="max-h-full max-w-full object-contain" />
       </div>
     </div>
   );
@@ -370,6 +374,10 @@ export function StandalonePinApp() {
 
 export function StandaloneClipboardApp() {
   const [items, setItems] = useState<ClipboardItem[]>([]);
+  const [keepOpen, setKeepOpen] = useState(false);
+  const resizeDragRef = React.useRef<{ sx: number; sy: number; w: number; h: number } | null>(null);
+  const resizeRafRef = React.useRef<number | null>(null);
+  const latestSizeRef = React.useRef<{ w: number; h: number } | null>(null);
   useDesktopSettings();
 
   useEffect(() => {
@@ -379,6 +387,10 @@ export function StandaloneClipboardApp() {
     document.body.style.background = 'transparent';
     api.listClipboard().then(setItems).catch(() => {});
     return () => {
+      if (resizeRafRef.current !== null) {
+        window.cancelAnimationFrame(resizeRafRef.current);
+        resizeRafRef.current = null;
+      }
       document.documentElement.style.background = prevHtmlBg;
       document.body.style.background = prevBodyBg;
     };
@@ -394,28 +406,87 @@ export function StandaloneClipboardApp() {
   }, []);
 
   const closePopover = useCallback(() => {
+    void window.omniDesktop?.setClipboardKeepOpen?.(false);
     void window.omniDesktop?.closeCurrentWindow?.();
   }, []);
 
+  const toggleKeepOpen = useCallback(() => {
+    setKeepOpen((prev) => {
+      const next = !prev;
+      void window.omniDesktop?.setClipboardKeepOpen?.(next);
+      return next;
+    });
+  }, []);
+
+  const startCornerResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    resizeDragRef.current = {
+      sx: e.screenX,
+      sy: e.screenY,
+      w: window.outerWidth || window.innerWidth || 420,
+      h: window.outerHeight || window.innerHeight || 540,
+    };
+  };
+
+  const moveCornerResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    const start = resizeDragRef.current;
+    if (!start) return;
+    const nextW = Math.max(320, Math.round(start.w + (e.screenX - start.sx)));
+    const nextH = Math.max(320, Math.round(start.h + (e.screenY - start.sy)));
+    latestSizeRef.current = { w: nextW, h: nextH };
+    if (resizeRafRef.current !== null) return;
+    resizeRafRef.current = window.requestAnimationFrame(() => {
+      resizeRafRef.current = null;
+      const sz = latestSizeRef.current;
+      if (sz) void window.omniDesktop?.resizeCurrentWindow?.(sz.w, sz.h);
+    });
+  };
+
+  const endCornerResize = () => {
+    resizeDragRef.current = null;
+    if (latestSizeRef.current) {
+      void window.omniDesktop?.resizeCurrentWindow?.(latestSizeRef.current.w, latestSizeRef.current.h);
+    }
+  };
+
   return (
-    <div className="h-screen w-screen p-2 bg-transparent">
+    <div className="relative h-screen w-screen p-2 bg-transparent">
       <QuickClipboardPopover
         standalone
+        autoCloseOnSelect={false}
+        keepOpen={keepOpen}
+        onToggleKeepOpen={toggleKeepOpen}
         items={items}
         onClose={closePopover}
         onCopy={(item) => {
-          if (item.imageDataUrl) {
-            void window.omniDesktop?.copyImageDataUrl?.(item.imageDataUrl);
+          const payload = item.imageDataUrl
+            ? { imageDataUrl: item.imageDataUrl, closeWindow: !keepOpen }
+            : { text: item.textContent, closeWindow: !keepOpen };
+          if (window.omniDesktop?.copyAndPasteClipboard) {
+            void window.omniDesktop.copyAndPasteClipboard(payload).then((res) => {
+              if (keepOpen && res.copied) {
+                void window.omniDesktop?.showNotification?.('Copied to clipboard', item.textContent.slice(0, 64) || 'Image item');
+              }
+            });
           } else {
-            void window.omniDesktop?.copyText?.(item.textContent);
+            if (item.imageDataUrl) void window.omniDesktop?.copyImageDataUrl?.(item.imageDataUrl);
+            else void window.omniDesktop?.copyText?.(item.textContent);
+            if (!keepOpen) closePopover();
           }
-          void window.omniDesktop?.showNotification?.('Copied to clipboard', item.textContent.slice(0, 64) || 'Image item');
-          closePopover();
         }}
         onCopyText={(text) => {
-          void window.omniDesktop?.copyText?.(text);
-          void window.omniDesktop?.showNotification?.('Copied to clipboard', text.slice(0, 64));
-          closePopover();
+          if (window.omniDesktop?.copyAndPasteClipboard) {
+            void window.omniDesktop.copyAndPasteClipboard({ text, closeWindow: !keepOpen }).then((res) => {
+              if (keepOpen && res.copied) {
+                void window.omniDesktop?.showNotification?.('Copied to clipboard', text.slice(0, 64));
+              }
+            });
+          } else {
+            void window.omniDesktop?.copyText?.(text);
+            if (!keepOpen) closePopover();
+          }
         }}
         onUpdateItem={(id, textContent) => {
           setItems((prev) => prev.map((c) => (c.id === id ? { ...c, textContent } : c)));
@@ -441,6 +512,24 @@ export function StandaloneClipboardApp() {
           closePopover();
         }}
       />
+
+      {/* Bottom-right manual resize grip (persists size across every launch) */}
+      <div
+        role="separator"
+        aria-label="Resize clipboard window"
+        data-testid="clipboard-resize-handle"
+        title="Drag to resize (size is remembered)"
+        style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+        onPointerDown={startCornerResize}
+        onPointerMove={moveCornerResize}
+        onPointerUp={endCornerResize}
+        onPointerCancel={endCornerResize}
+        className="absolute bottom-2.5 right-2.5 z-20 flex h-5 w-5 cursor-nwse-resize items-end justify-end p-1 text-[var(--color-text-muted)]/65 transition-colors hover:text-[var(--color-primary)]"
+      >
+        <svg viewBox="0 0 10 10" className="h-2.5 w-2.5" aria-hidden="true">
+          <path d="M9 1L1 9M9 5L5 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+      </div>
     </div>
   );
 }

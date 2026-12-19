@@ -10,14 +10,18 @@ Terminal=false
 Categories=Utility;Graphics;AudioVideo;
 StartupNotify=true
 StartupWMClass=omnicapture-studio
-Actions=CaptureRegion;RecordingStudio;ClipboardHistory;
+Actions=CaptureRegion;CaptureFullscreen;RecordingStudio;ClipboardHistory;
 
 [Desktop Action CaptureRegion]
-Name=Capture Region
+Name=Capture Region (Standalone)
 Exec=omnicapture-studio --capture-region
 
+[Desktop Action CaptureFullscreen]
+Name=Capture Fullscreen (Standalone)
+Exec=omnicapture-studio --capture-fullscreen
+
 [Desktop Action RecordingStudio]
-Name=Screen Recording Studio
+Name=Record Screen (Floating Bar)
 Exec=omnicapture-studio --recording
 
 [Desktop Action ClipboardHistory]

@@ -155,10 +155,24 @@ export const api = {
     request<RecordingItem>(`/api/recordings/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
   deleteRecording: (id: string, permanent = false) =>
     request<{ deleted: boolean }>(`/api/recordings/${id}?permanent=${permanent}`, { method: 'DELETE' }),
-  exportRecordingMp4: (id: string, codec: 'h264' | 'hevc' = 'h264') =>
-    request<{ ok: boolean; downloadUrl: string; filename: string; sizeBytes: number; segmentsExported?: number; codec?: string }>(
+  exportRecordingMp4: (
+    id: string,
+    codec: 'h264' | 'hevc' = 'h264',
+    options?: { speed?: number; skipSilence?: boolean },
+  ) =>
+    request<{
+      ok: boolean;
+      downloadUrl: string;
+      filename: string;
+      sizeBytes: number;
+      segmentsExported?: number;
+      silenceTrimmedSegments?: number;
+      effectsApplied?: number;
+      speed?: number;
+      codec?: string;
+    }>(
       `/api/recordings/${id}/export-mp4`,
-      { method: 'POST', body: JSON.stringify({ codec }) },
+      { method: 'POST', body: JSON.stringify({ codec, speed: options?.speed ?? 1, skipSilence: Boolean(options?.skipSilence) }) },
     ),
   extractOcr: (payload: { dataUrl?: string; filePath?: string; captureId?: string }) =>
     request<{

@@ -148,6 +148,18 @@ export const RecordingChapterSchema = z.object({
 });
 export type RecordingChapter = z.infer<typeof RecordingChapterSchema>;
 
+export const RecordingEffectSegmentSchema = z.object({
+  id: z.string().min(1),
+  kind: z.enum(['zoom', 'spotlight']),
+  startMs: z.number().int().nonnegative(),
+  endMs: z.number().int().nonnegative(),
+  nx: z.number().min(0).max(1).default(0.5),
+  ny: z.number().min(0).max(1).default(0.5),
+  scale: z.number().min(1.15).max(2.6).default(1.7),
+  radius: z.number().min(0.08).max(0.45).default(0.2),
+});
+export type RecordingEffectSegment = z.infer<typeof RecordingEffectSegmentSchema>;
+
 export const RecordingItemSchema = z.object({
   id: z.string(),
   title: z.string(),
@@ -166,6 +178,7 @@ export const RecordingItemSchema = z.object({
   trimEndMs: z.number().int().nonnegative().default(0),
   cuts: z.array(RecordingCutSegmentSchema).default([]),
   chapters: z.array(RecordingChapterSchema).default([]),
+  effects: z.array(RecordingEffectSegmentSchema).default([]),
   isFavorite: z.boolean().default(false),
   isTrashed: z.boolean().default(false),
   tags: z.array(z.string()).default([]),

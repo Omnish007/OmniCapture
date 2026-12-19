@@ -4,17 +4,22 @@ import {
   Camera,
   Clipboard,
   Command,
+  Eye,
+  EyeOff,
   FileText,
   FolderHeart,
   LayoutGrid,
   Mic,
+  MicOff,
   Monitor,
   Pause,
   Play,
   Power,
   Repeat,
   Settings,
+  Square,
   Timer,
+  Trash2,
   Video,
   Workflow,
   X,
@@ -27,6 +32,9 @@ export function UbuntuTopPanelPopover({
   settings,
   recentCaptures,
   recordingState,
+  recorderHidden = false,
+  micMuted = false,
+  onRecordingAction,
   onStartCapture,
   onOpenRecording,
   onOpenClipboardPopover,
@@ -38,6 +46,9 @@ export function UbuntuTopPanelPopover({
   settings: AppSettings;
   recentCaptures: CaptureItem[];
   recordingState: { status: string; elapsedMs: number };
+  recorderHidden?: boolean;
+  micMuted?: boolean;
+  onRecordingAction?: (action: 'pause-resume' | 'stop' | 'discard' | 'show' | 'hide' | 'toggle-mic') => void;
   onStartCapture: (mode: CaptureMode) => void;
   onOpenRecording: (mode: 'screen' | 'audio_only') => void;
   onOpenClipboardPopover: () => void;
@@ -69,6 +80,95 @@ export function UbuntuTopPanelPopover({
       document.removeEventListener('mousedown', onPointerDown);
     };
   }, [onClose]);
+
+  if (isRecording) {
+    return (
+      <div
+        ref={menuRef}
+        className="modal-enter fixed right-4 top-[68px] z-40 w-[304px] overflow-hidden rounded-[var(--radius-xl)] bg-[var(--color-bg-elevated)] p-2.5 shadow-[var(--shadow-surface-lg)] ring-1 ring-[var(--color-border-default)]"
+        role="menu"
+        aria-label="Recording Controls"
+        data-testid="top-panel-menu"
+      >
+        <div className="flex items-center justify-between px-1.5 pb-2">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--color-text-muted)]">
+            <span className={`h-2 w-2 rounded-full ${recordingState.status === 'paused' ? 'bg-amber-500' : 'bg-rose-500 animate-pulse'}`} />
+            {recordingState.status === 'paused' ? 'Paused' : 'Recording'}
+          </span>
+          <span className="font-mono text-[12px] font-semibold tabular-nums text-[var(--color-text-primary)]">
+            {formatDurationMs(recordingState.elapsedMs)}
+          </span>
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                if (onRecordingAction) onRecordingAction('pause-resume');
+              }}
+              className="flex items-center justify-center gap-1.5 rounded-[9px] bg-[var(--color-bg-subtle)] px-2.5 py-2 text-[12px] font-medium text-[var(--color-text-primary)] ring-1 ring-[var(--color-border-subtle)] transition-colors hover:bg-[var(--color-bg-muted)]"
+            >
+              {recordingState.status === 'paused' ? <Play className="h-3.5 w-3.5 fill-current" /> : <Pause className="h-3.5 w-3.5" />}
+              {recordingState.status === 'paused' ? 'Resume' : 'Pause'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                if (onRecordingAction) onRecordingAction('stop');
+              }}
+              className="flex items-center justify-center gap-1.5 rounded-[9px] bg-rose-600 px-2.5 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-rose-500"
+            >
+              <Square className="h-3 w-3 fill-current" />
+              Finish & Save
+            </button>
+          </div>
+          <div className="grid grid-cols-3 gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                if (onRecordingAction) onRecordingAction('toggle-mic');
+              }}
+              className={`flex items-center justify-center gap-1 rounded-[8px] px-1.5 py-1.5 text-[11.5px] font-medium transition-colors ${
+                micMuted
+                  ? 'bg-rose-500/15 text-rose-500'
+                  : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]'
+              }`}
+            >
+              {micMuted ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
+              {micMuted ? 'Unmute' : 'Mute'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                if (onRecordingAction) onRecordingAction(recorderHidden ? 'show' : 'hide');
+                else onOpenRecording('screen');
+              }}
+              className="flex items-center justify-center gap-1 rounded-[8px] px-1.5 py-1.5 text-[11.5px] font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
+            >
+              {recorderHidden ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+              {recorderHidden ? 'Show' : 'Hide'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                if (onRecordingAction) onRecordingAction('discard');
+              }}
+              className="flex items-center justify-center gap-1 rounded-[8px] px-1.5 py-1.5 text-[11.5px] font-medium text-[var(--color-error-text)] transition-colors hover:bg-[var(--color-error-subtle)]"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Discard
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -113,12 +213,6 @@ export function UbuntuTopPanelPopover({
       <div className="my-1.5 border-t border-[var(--color-border-subtle)]" />
       <div className="flex items-center justify-between px-2.5 py-1">
         <span className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[var(--color-text-muted)]">Recording</span>
-        {isRecording && (
-          <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[var(--color-error-text)]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-error)] animate-pulse" />
-            {formatDurationMs(recordingState.elapsedMs)}
-          </span>
-        )}
       </div>
       <button
         type="button"
@@ -130,7 +224,7 @@ export function UbuntuTopPanelPopover({
       >
         <span className="inline-flex items-center gap-2.5">
           <Video className="h-3.5 w-3.5 text-[var(--color-error-text)]" />
-          {isRecording ? 'Recording Active — Show HUD' : 'Start Screen Recording'}
+          Start Screen Recording
         </span>
         <Kbd>{settings.hotkeys.startRecording}</Kbd>
       </button>

@@ -94,7 +94,7 @@ export function CaptureToastThumbnail({
           type="button"
           aria-label="Dismiss thumbnail"
           onClick={dismiss}
-          className="absolute right-2.5 top-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-zinc-950/90 text-white hover:bg-zinc-900 transition-colors"
+          className="absolute right-2.5 top-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-zinc-950/78 text-white ring-1 ring-white/20 backdrop-blur-md hover:bg-zinc-950 transition-colors"
         >
           <X className="h-3.5 w-3.5" />
         </button>

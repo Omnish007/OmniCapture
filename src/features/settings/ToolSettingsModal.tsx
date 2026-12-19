@@ -74,7 +74,7 @@ export function ToolSettingsModal({
     >
       <form
         onSubmit={(e) => void handleSave(e)}
-        className="flex max-h-[88vh] w-full max-w-xl flex-col overflow-hidden rounded-[20px] bg-[var(--color-bg-surface)] shadow-[0_26px_64px_-18px_rgba(15,23,42,0.38)] ring-1 ring-[var(--color-border-default)]"
+        className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-[20px] bg-[var(--color-bg-surface)] shadow-[0_26px_64px_-18px_rgba(15,23,42,0.38)] ring-1 ring-[var(--color-border-default)]"
       >
         <div className="flex items-start justify-between gap-4 border-b border-[var(--color-border-subtle)] px-6 py-4">
           <div className="flex items-start gap-3">
@@ -139,13 +139,15 @@ export function ToolSettingsModal({
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <ShortcutRecorderInput
-                  label="Global Shortcut"
-                  value={draft.hotkeys.clipboardPopover}
-                  defaultValue={DEFAULT_APP_SETTINGS.hotkeys.clipboardPopover}
-                  testId="tool-shortcut-clipboard"
-                  onChange={(combo) => setDraft({ ...draft, hotkeys: { ...draft.hotkeys, clipboardPopover: combo } })}
-                />
+                <div className="sm:col-span-2">
+                  <ShortcutRecorderInput
+                    label="Global Shortcut"
+                    value={draft.hotkeys.clipboardPopover}
+                    defaultValue={DEFAULT_APP_SETTINGS.hotkeys.clipboardPopover}
+                    testId="tool-shortcut-clipboard"
+                    onChange={(combo) => setDraft({ ...draft, hotkeys: { ...draft.hotkeys, clipboardPopover: combo } })}
+                  />
+                </div>
                 <label className="block space-y-1">
                   <span className="text-[12px] font-medium text-[var(--color-text-secondary)]">Retention (days)</span>
                   <input
@@ -270,13 +272,15 @@ export function ToolSettingsModal({
           {tool === 'recording' && (
             <>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <ShortcutRecorderInput
-                  label="Recording Shortcut"
-                  value={draft.hotkeys.startRecording}
-                  defaultValue={DEFAULT_APP_SETTINGS.hotkeys.startRecording}
-                  testId="tool-shortcut-recording-start"
-                  onChange={(combo) => setDraft({ ...draft, hotkeys: { ...draft.hotkeys, startRecording: combo } })}
-                />
+                <div className="sm:col-span-2">
+                  <ShortcutRecorderInput
+                    label="Recording Shortcut"
+                    value={draft.hotkeys.startRecording}
+                    defaultValue={DEFAULT_APP_SETTINGS.hotkeys.startRecording}
+                    testId="tool-shortcut-recording-start"
+                    onChange={(combo) => setDraft({ ...draft, hotkeys: { ...draft.hotkeys, startRecording: combo } })}
+                  />
+                </div>
                 <label className="block space-y-1">
                   <span className="text-[12px] font-medium text-[var(--color-text-secondary)]">Default Source</span>
                   <select value={draft.recording.defaultMode} onChange={(e) => setDraft({ ...draft, recording: { ...draft.recording, defaultMode: e.target.value as RecordingMode } })} className="h-9 w-full rounded-[var(--radius-md)] bg-[var(--color-bg-canvas)] px-3 text-[13px]">

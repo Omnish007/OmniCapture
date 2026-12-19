@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Code2, Copy, ExternalLink, Image as ImageIcon, Pencil, Pin, Search, Settings, Trash2, Type, X } from 'lucide-react';
+import { Check, Copy, ExternalLink, GripHorizontal, Pencil, Pin, Search, Settings, Trash2, X } from 'lucide-react';
 import type { ClipboardItem } from '../../shared/contracts';
 import { transformClipboardText, type ClipboardTransformAction } from '../../shared/domainLogic';
 
-type FilterTab = 'all' | 'pinned' | 'images' | 'code';
+type FilterTab = 'all' | 'pinned';
 
 export function QuickClipboardPopover({
   items,
@@ -16,6 +16,9 @@ export function QuickClipboardPopover({
   onOpenFullManager,
   onOpenSettings,
   standalone = false,
+  keepOpen = false,
+  onToggleKeepOpen,
+  autoCloseOnSelect = true,
 }: {
   items: ClipboardItem[];
   onClose: () => void;
@@ -27,6 +30,9 @@ export function QuickClipboardPopover({
   onOpenFullManager?: () => void;
   onOpenSettings?: () => void;
   standalone?: boolean;
+  keepOpen?: boolean;
+  onToggleKeepOpen?: () => void;
+  autoCloseOnSelect?: boolean;
 }) {
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<FilterTab>('all');
@@ -42,8 +48,6 @@ export function QuickClipboardPopover({
     return items
       .filter((item) => {
         if (tab === 'pinned' && !item.isPinned) return false;
-        if (tab === 'images' && item.contentType !== 'image' && !item.imageDataUrl) return false;
-        if (tab === 'code' && item.contentType !== 'code' && item.contentType !== 'link' && item.contentType !== 'html') return false;
         if (!q) return true;
         return item.textContent.toLowerCase().includes(q) || item.sourceApp.toLowerCase().includes(q);
       })
@@ -105,17 +109,17 @@ export function QuickClipboardPopover({
         const plain = filtered[activeIdx].textContent.replace(/<[^>]+>/g, '').replace(/\r\n/g, '\n');
         if (onCopyText) onCopyText(plain);
         else onCopy({ ...filtered[activeIdx], textContent: plain });
-        onClose();
+        if (autoCloseOnSelect) onClose();
       } else if (e.key === 'Enter' && filtered[activeIdx]) {
         e.preventDefault();
         onCopy(filtered[activeIdx]);
-        onClose();
+        if (autoCloseOnSelect) onClose();
       } else if (e.altKey && /^[1-9]$/.test(e.key)) {
         const idx = Number(e.key) - 1;
         if (filtered[idx]) {
           e.preventDefault();
           onCopy(filtered[idx]);
-          onClose();
+          if (autoCloseOnSelect) onClose();
         }
       } else if ((e.ctrlKey || e.metaKey || e.altKey) && e.key.toLowerCase() === 'p' && filtered[activeIdx] && onTogglePin) {
         // CopyQ parity: Ctrl+P / Alt+P pins/unpins highlighted clip
@@ -138,13 +142,7 @@ export function QuickClipboardPopover({
       window.removeEventListener('keydown', onKey);
       document.removeEventListener('mousedown', onOutside);
     };
-  }, [editingId, filtered, activeIdx, onClose, onCopy, onCopyText, onUpdateItem, onTogglePin, onDelete]);
-
-  const typeIcon = (item: ClipboardItem) => {
-    if (item.contentType === 'image' || item.imageDataUrl) return <ImageIcon className="h-3.5 w-3.5 text-[var(--color-info-text)]" />;
-    if (item.contentType === 'code' || item.contentType === 'link' || item.contentType === 'html') return <Code2 className="h-3.5 w-3.5 text-[var(--color-accent-text)]" />;
-    return <Type className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />;
-  };
+  }, [editingId, filtered, activeIdx, autoCloseOnSelect, onClose, onCopy, onCopyText, onUpdateItem, onTogglePin, onDelete]);
 
   return (
     <div
@@ -155,12 +153,65 @@ export function QuickClipboardPopover({
       data-testid="quick-clipboard-popover"
       className={
         standalone
-          ? 'modal-enter flex h-full w-full flex-col overflow-hidden rounded-[16px] bg-[var(--color-bg-elevated)] shadow-[var(--shadow-surface-lg)] ring-1 ring-[var(--color-border-default)]'
-          : 'modal-enter fixed right-5 top-[68px] z-50 flex w-[400px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[16px] bg-[var(--color-bg-elevated)] shadow-[var(--shadow-surface-lg)] ring-1 ring-[var(--color-border-default)]'
+          ? 'modal-enter flex h-full w-full flex-col overflow-hidden rounded-[20px] bg-[var(--color-bg-elevated)]/98 shadow-[0_22px_54px_-14px_rgba(15,23,42,0.52)] ring-1 ring-[var(--color-border-default)] backdrop-blur-xl'
+          : 'modal-enter fixed right-5 top-[68px] z-50 flex w-[400px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[20px] bg-[var(--color-bg-elevated)]/98 shadow-[var(--shadow-surface-lg)] ring-1 ring-[var(--color-border-default)] backdrop-blur-xl'
       }
     >
-      {/* Search bar (CopyQ-style top bar, no dimming backdrop) */}
-      <div className="flex items-center gap-2 border-b border-[var(--color-border-subtle)] px-3.5 py-2.5">
+      {/* Standalone CopyQ-style slim draggable header */}
+      {standalone && (
+        <div
+          style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
+          className="flex cursor-grab items-center justify-between px-4 pt-2.5 pb-1 active:cursor-grabbing"
+        >
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.01em] text-[var(--color-text-muted)]">
+            <GripHorizontal className="h-3.5 w-3.5 opacity-70" />
+            <span>Clipboard</span>
+          </div>
+          <div style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties} className="flex items-center gap-1">
+            {onToggleKeepOpen && (
+              <button
+                type="button"
+                onClick={onToggleKeepOpen}
+                title={keepOpen ? 'Pinned open (click to auto-close on blur)' : 'Keep window open while pasting'}
+                aria-pressed={keepOpen}
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium transition-colors ${
+                  keepOpen
+                    ? 'bg-[var(--color-primary-subtle)] text-[var(--color-primary-text)] ring-1 ring-[var(--color-primary-border)]'
+                    : 'text-[var(--color-text-muted)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]'
+                }`}
+              >
+                <Pin className="h-2.5 w-2.5" />
+                {keepOpen ? 'Pinned' : 'Keep open'}
+              </button>
+            )}
+            {onOpenFullManager && (
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenFullManager();
+                  onClose();
+                }}
+                title="Open Full Clipboard Manager"
+                aria-label="Open Full Clipboard Manager"
+                className="rounded-full p-1 text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
+              >
+                <ExternalLink className="h-3 w-3" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close quick clipboard"
+              className="rounded-full p-1 text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Calm, borderless search bar */}
+      <div className={`flex items-center gap-2.5 px-4 ${standalone ? 'py-2' : 'py-3'} border-b border-[var(--color-border-subtle)]/80`}>
         <Search className="h-4 w-4 shrink-0 text-[var(--color-text-muted)]" />
         <input
           type="text"
@@ -170,11 +221,14 @@ export function QuickClipboardPopover({
             setQuery(e.target.value);
             setActiveIdx(0);
           }}
-          placeholder="Search clipboard… (Alt+1..9 to copy)"
+          placeholder="Search clipboard…"
           aria-label="Quick clipboard search"
-          className="flex-1 bg-transparent text-[13px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] outline-none"
+          className="flex-1 bg-transparent text-[13.5px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] outline-none"
         />
-        {onOpenSettings && (
+        <span className="rounded-full bg-[var(--color-bg-subtle)] px-2 py-0.5 font-mono text-[10px] font-medium tabular-nums text-[var(--color-text-muted)]">
+          {filtered.length}
+        </span>
+        {!standalone && onOpenSettings && (
           <button
             type="button"
             onClick={() => {
@@ -183,12 +237,12 @@ export function QuickClipboardPopover({
             }}
             title="Clipboard Preferences"
             aria-label="Clipboard Preferences"
-            className="rounded-[6px] p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
+            className="rounded-full p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
           >
             <Settings className="h-3.5 w-3.5" />
           </button>
         )}
-        {onOpenFullManager && (
+        {!standalone && onOpenFullManager && (
           <button
             type="button"
             onClick={() => {
@@ -197,54 +251,53 @@ export function QuickClipboardPopover({
             }}
             title="Open Full Clipboard Manager"
             aria-label="Open Full Clipboard Manager"
-            className="rounded-[6px] p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
+            className="rounded-full p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
           >
             <ExternalLink className="h-3.5 w-3.5" />
           </button>
         )}
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close quick clipboard"
-          className="rounded-[6px] p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
-        >
-          <X className="h-3.5 w-3.5" />
-        </button>
-      </div>
-
-      {/* Compact CopyQ filter strip */}
-      <div className="flex items-center gap-1 border-b border-[var(--color-border-subtle)] bg-[var(--color-bg-subtle)]/55 px-2.5 py-1.5">
-        {([
-          ['all', 'All'],
-          ['pinned', 'Pinned'],
-          ['images', 'Images'],
-          ['code', 'Code'],
-        ] as Array<[FilterTab, string]>).map(([id, label]) => (
+        {!standalone && (
           <button
-            key={id}
             type="button"
-            onClick={() => {
-              setTab(id);
-              setActiveIdx(0);
-            }}
-            className={`rounded-[7px] px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
-              tab === id
-                ? 'bg-[var(--color-bg-surface)] text-[var(--color-text-primary)] shadow-xs ring-1 ring-[var(--color-border-subtle)]'
-                : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
-            }`}
+            onClick={onClose}
+            aria-label="Close quick clipboard"
+            className="rounded-full p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
           >
-            {label}
+            <X className="h-3.5 w-3.5" />
           </button>
-        ))}
-        <span className="ml-auto pr-1 font-mono text-[10.5px] tabular-nums text-[var(--color-text-muted)]">
-          {filtered.length}
-        </span>
+        )}
       </div>
 
-      {/* Scrollable clipboard queue */}
-      <div className="max-h-[296px] overflow-y-auto divide-y divide-[var(--color-border-subtle)]">
+      {/* Minimal All / Pinned toggle */}
+      <div className="px-3.5 pt-2.5 pb-1.5">
+        <div className="grid grid-cols-2 gap-1 rounded-[10px] bg-[var(--color-bg-subtle)]/75 p-1">
+          {([
+            ['all', 'All'],
+            ['pinned', 'Pinned'],
+          ] as Array<[FilterTab, string]>).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => {
+                setTab(id);
+                setActiveIdx(0);
+              }}
+              className={`rounded-[7px] px-2 py-1 text-[11.5px] font-medium transition-all ${
+                tab === id
+                  ? 'bg-[var(--color-bg-surface)] text-[var(--color-text-primary)] shadow-xs ring-1 ring-[var(--color-border-subtle)]'
+                  : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Airy, scannable clipboard queue */}
+      <div className={standalone ? 'flex-1 min-h-0 overflow-y-auto px-2 pb-2 space-y-0.5' : 'flex-1 max-h-[304px] overflow-y-auto px-2 pb-2 space-y-0.5'}>
         {filtered.length === 0 ? (
-          <p className="px-5 py-8 text-center text-[12.5px] text-[var(--color-text-muted)]">
+          <p className="px-5 py-10 text-center text-[12.5px] text-[var(--color-text-muted)]">
             No clipboard items match this filter.
           </p>
         ) : (
@@ -253,11 +306,19 @@ export function QuickClipboardPopover({
               key={item.id}
               ref={(el) => { rowRefs.current[idx] = el; }}
               onMouseEnter={() => setActiveIdx(idx)}
-              className={`group flex items-center gap-2.5 px-3 py-2 transition-colors ${
-                idx === activeIdx ? 'bg-[var(--color-primary-subtle)]/80' : 'hover:bg-[var(--color-bg-subtle)]/70'
+              className={`group flex items-center gap-2.5 rounded-[11px] px-2.5 py-2 transition-colors ${
+                idx === activeIdx
+                  ? 'bg-[var(--color-primary-subtle)]/75 ring-1 ring-[var(--color-primary-border)]/45'
+                  : 'hover:bg-[var(--color-bg-subtle)]/65'
               }`}
             >
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] bg-[var(--color-bg-subtle)] font-mono text-[10px] font-semibold tabular-nums text-[var(--color-text-muted)]">
+              <span
+                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] font-mono text-[10px] font-semibold tabular-nums ${
+                  idx === activeIdx
+                    ? 'bg-[var(--color-bg-surface)] text-[var(--color-primary-text)] shadow-xs'
+                    : 'bg-[var(--color-bg-subtle)]/90 text-[var(--color-text-muted)]'
+                }`}
+              >
                 {idx < 9 ? idx + 1 : '·'}
               </span>
 
@@ -265,7 +326,7 @@ export function QuickClipboardPopover({
                 type="button"
                 onClick={() => {
                   onCopy(item);
-                  onClose();
+                  if (autoCloseOnSelect) onClose();
                 }}
                 className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
               >
@@ -273,25 +334,28 @@ export function QuickClipboardPopover({
                   <img
                     src={item.imageDataUrl}
                     alt=""
-                    className="h-8 w-11 shrink-0 rounded-[5px] border border-[var(--color-border-subtle)] object-cover bg-[var(--color-bg-canvas)]"
+                    className="h-8 w-12 shrink-0 rounded-[6px] border border-[var(--color-border-subtle)] object-cover bg-[var(--color-bg-canvas)]"
                   />
-                ) : (
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[var(--color-bg-canvas)] border border-[var(--color-border-subtle)]">
-                    {typeIcon(item)}
-                  </span>
-                )}
+                ) : item.contentType === 'color' ? (
+                  <span
+                    className="h-4 w-4 shrink-0 rounded-[4px] ring-1 ring-[var(--color-border-strong)]"
+                    style={{ backgroundColor: item.textContent.trim() }}
+                  />
+                ) : null}
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-mono text-[12px] text-[var(--color-text-primary)]">
-                    {item.imageDataUrl ? item.textContent || 'Image capture' : item.textContent.replace(/\s+/g, ' ')}
+                  <p className={`truncate text-[13px] font-medium text-[var(--color-text-primary)] ${item.contentType === 'code' || item.contentType === 'color' ? 'font-mono text-[12px]' : 'font-sans'}`}>
+                    {item.imageDataUrl ? item.textContent || 'Image' : item.textContent.replace(/\s+/g, ' ')}
                   </p>
-                  <div className="flex items-center gap-1.5 text-[10.5px] text-[var(--color-text-muted)]">
-                    <span className="truncate">{item.sourceApp}</span>
-                    {item.isPinned && <Pin className="h-2.5 w-2.5 shrink-0 text-[var(--color-primary)]" />}
-                  </div>
+                  {(item.isPinned || (item.sourceApp && item.sourceApp !== 'System Clipboard')) && (
+                    <div className="flex items-center gap-1.5 text-[10.5px] text-[var(--color-text-muted)]">
+                      {item.sourceApp && item.sourceApp !== 'System Clipboard' && <span className="truncate">{item.sourceApp}</span>}
+                      {item.isPinned && <Pin className="h-2.5 w-2.5 shrink-0 text-[var(--color-primary)]" />}
+                    </div>
+                  )}
                 </div>
               </button>
 
-              <div className="flex items-center gap-0.5 shrink-0 opacity-75 group-hover:opacity-100">
+              <div className="flex items-center gap-0.5 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
                 {onUpdateItem && !item.imageDataUrl && (
                   <button
                     type="button"
@@ -301,7 +365,7 @@ export function QuickClipboardPopover({
                     }}
                     aria-label="Edit entry"
                     title="Edit (F2)"
-                    className="rounded p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-bg-surface)] hover:text-[var(--color-text-primary)]"
+                    className="rounded-full p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-bg-surface)] hover:text-[var(--color-text-primary)]"
                   >
                     <Pencil className="h-3 w-3" />
                   </button>
@@ -311,7 +375,7 @@ export function QuickClipboardPopover({
                     type="button"
                     onClick={() => onTogglePin(item)}
                     aria-label={item.isPinned ? 'Unpin entry' : 'Pin entry'}
-                    className={`rounded p-1 hover:bg-[var(--color-bg-surface)] ${
+                    className={`rounded-full p-1 hover:bg-[var(--color-bg-surface)] ${
                       item.isPinned ? 'text-[var(--color-primary)]' : 'text-[var(--color-text-muted)]'
                     }`}
                   >
@@ -323,7 +387,7 @@ export function QuickClipboardPopover({
                     type="button"
                     onClick={() => onDelete(item)}
                     aria-label="Delete clipboard entry"
-                    className="rounded p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-error-subtle)] hover:text-[var(--color-error-text)]"
+                    className="rounded-full p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-error-subtle)] hover:text-[var(--color-error-text)]"
                   >
                     <Trash2 className="h-3 w-3" />
                   </button>
@@ -332,10 +396,10 @@ export function QuickClipboardPopover({
                   type="button"
                   onClick={() => {
                     onCopy(item);
-                    onClose();
+                    if (autoCloseOnSelect) onClose();
                   }}
                   aria-label="Copy entry"
-                  className="rounded p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-bg-surface)] hover:text-[var(--color-primary)]"
+                  className="rounded-full p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-bg-surface)] hover:text-[var(--color-primary)]"
                 >
                   <Copy className="h-3 w-3" />
                 </button>
@@ -345,15 +409,15 @@ export function QuickClipboardPopover({
         )}
       </div>
 
-      {/* CopyQ-style compact preview / inline editor & quick transforms */}
+      {/* Compact preview / inline editor & quick transforms */}
       {activeItem && (
-        <div className="border-t border-[var(--color-border-subtle)] bg-[var(--color-bg-subtle)]/55 px-3.5 py-2 space-y-2">
+        <div className="border-t border-[var(--color-border-subtle)]/80 bg-[var(--color-bg-subtle)]/45 px-4 py-2.5 space-y-2">
           {activeItem.imageDataUrl ? (
             <div className="flex items-center gap-2.5">
               <img
                 src={activeItem.imageDataUrl}
                 alt=""
-                className="h-10 w-16 rounded-[6px] border border-[var(--color-border-subtle)] object-cover"
+                className="h-10 w-16 rounded-[7px] border border-[var(--color-border-subtle)] object-cover"
               />
               <span className="truncate text-[11.5px] text-[var(--color-text-secondary)]">
                 {activeItem.textContent || 'Image entry'}
@@ -374,13 +438,13 @@ export function QuickClipboardPopover({
                   }
                 }}
                 aria-label="Edit clipboard text"
-                className="w-full rounded-[7px] border border-[var(--color-primary-border)] bg-[var(--color-bg-surface)] p-2 font-mono text-[11px] text-[var(--color-text-primary)] outline-none"
+                className="w-full rounded-[9px] border border-[var(--color-primary-border)] bg-[var(--color-bg-surface)] p-2 font-mono text-[11px] text-[var(--color-text-primary)] outline-none"
               />
               <div className="flex items-center justify-end gap-1">
                 <button
                   type="button"
                   onClick={() => setEditingId(null)}
-                  className="rounded-[6px] px-2 py-0.5 text-[10.5px] font-medium text-[var(--color-text-muted)] hover:bg-[var(--color-bg-surface)]"
+                  className="rounded-full px-2.5 py-0.5 text-[10.5px] font-medium text-[var(--color-text-muted)] hover:bg-[var(--color-bg-surface)]"
                 >
                   Cancel
                 </button>
@@ -390,7 +454,7 @@ export function QuickClipboardPopover({
                     onUpdateItem?.(activeItem.id, editDraft);
                     setEditingId(null);
                   }}
-                  className="inline-flex items-center gap-1 rounded-[6px] bg-[var(--color-primary)] px-2 py-0.5 text-[10.5px] font-semibold text-white"
+                  className="inline-flex items-center gap-1 rounded-full bg-[var(--color-primary)] px-2.5 py-0.5 text-[10.5px] font-semibold text-white"
                 >
                   <Check className="h-2.5 w-2.5" />
                   Save
@@ -414,14 +478,14 @@ export function QuickClipboardPopover({
                       key={act}
                       type="button"
                       onClick={() => applyQuickTransform(act, lbl)}
-                      className="rounded-[5px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--color-text-secondary)] hover:border-[var(--color-primary-border)] hover:text-[var(--color-primary-text)]"
+                      className="rounded-full border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-2 py-0.5 font-mono text-[9.5px] font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-primary-border)] hover:text-[var(--color-primary-text)]"
                     >
                       {lbl}
                     </button>
                   ))}
                 </div>
                 {transformHint && (
-                  <span className="text-[10px] font-medium text-[var(--color-primary-text)] truncate">{transformHint}</span>
+                  <span className="truncate text-[10px] font-medium text-[var(--color-primary-text)]">{transformHint}</span>
                 )}
               </div>
             </>
@@ -429,9 +493,9 @@ export function QuickClipboardPopover({
         </div>
       )}
 
-      {/* Subtle footer shortcut hint */}
-      <div className="flex items-center justify-between border-t border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-3.5 py-1.5 text-[10.5px] text-[var(--color-text-muted)]">
-        <span>↑/↓ · Enter Copy · F2 Edit · Esc</span>
+      {/* Whisper-quiet footer shortcut hint */}
+      <div className="flex items-center justify-between border-t border-[var(--color-border-subtle)]/70 bg-[var(--color-bg-surface)] px-4 py-1.5 text-[10px] text-[var(--color-text-muted)]">
+        <span>↑↓ · Enter Copy · F2 Edit · Esc</span>
         <span className="font-mono">Alt+1–9</span>
       </div>
     </div>

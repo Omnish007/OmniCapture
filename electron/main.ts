@@ -15,8 +15,11 @@ import { detectLinuxCapabilities } from './linuxPortals';
 import { captureDesktopPng, formatX11ParentWindow } from './desktopCapture';
 import { ClipboardMonitorDaemon, type RecentTrayClip } from './clipboardMonitor';
 import { discoverLinuxAudioDevices, LinuxSystemAudioRecorder } from './linuxAudio';
+import { GlobalInputMonitor } from './inputMonitor';
+import { setAutoPasteTokenPath, shutdownAutoPasteHelper, triggerSystemPaste } from './autoPaste';
 import { startBackendServer, type RunningBackendServer } from '../src/server/app';
 import { parseBase64DataUrl, resolveSafeDataPath } from '../src/server/storage';
+import { formatShortcutFromEvent, normalizeAcceleratorToUi } from '../src/shared/shortcuts';
 
 function resolveBaseDir(): string {
   if (typeof __dirname !== 'undefined') return __dirname;
@@ -97,6 +100,82 @@ export function shouldOpenMainOnLaunch(argv: string[]): boolean {
   return parseCliCommand(argv) === null;
 }
 
+export function clampClipboardWindowSize(
+  size: { width?: unknown; height?: unknown } | null | undefined,
+  workArea: { width: number; height: number },
+): { width: number; height: number } {
+  const maxW = Math.max(320, workArea.width - 24);
+  const maxH = Math.max(320, workArea.height - 24);
+  const rawW = Number(size?.width ?? 420);
+  const rawH = Number(size?.height ?? 540);
+  const width = Math.max(320, Math.min(maxW, Math.round(Number.isFinite(rawW) ? rawW : 420)));
+  const height = Math.max(320, Math.min(maxH, Math.round(Number.isFinite(rawH) ? rawH : 540)));
+  return { width, height };
+}
+
+export function serializeHotkeysSignature(hotkeys: Record<string, string>): string {
+  return Object.entries(hotkeys)
+    .map(([id, accel]) => `${id}=${accel.trim().toLowerCase()}`)
+    .sort()
+    .join('|');
+}
+
+export function mergeRecordingHotkeys(
+  baseHotkeys: Record<string, string>,
+  active: boolean,
+): Record<string, string> {
+  if (!active) return { ...baseHotkeys };
+  const merged = { ...baseHotkeys };
+  const used = new Set(Object.values(merged).map((v) => v.trim().toLowerCase()).filter(Boolean));
+  const candidates: Array<[string, string]> = [
+    ['recording-toggle-zoom', 'CommandOrControl+Alt+Z'],
+    ['recording-toggle-draw', 'CommandOrControl+Alt+Y'],
+    ['recording-toggle-spotlight', 'CommandOrControl+Alt+S'],
+    ['recording-add-chapter', 'CommandOrControl+Alt+M'],
+    ['recording-toggle-mic', 'CommandOrControl+Alt+N'],
+  ];
+  for (const [id, accel] of candidates) {
+    if (Object.prototype.hasOwnProperty.call(merged, id)) continue;
+    if (!used.has(accel.toLowerCase())) {
+      merged[id] = accel;
+      used.add(accel.toLowerCase());
+    }
+  }
+  return merged;
+}
+
+export function buildLiveRecordingTrayItems(params: {
+  status: string;
+  recorderHidden: boolean;
+  micMuted?: boolean;
+  onAction: (id: string) => void;
+}): Array<Record<string, unknown>> {
+  const { status, recorderHidden, micMuted = false, onAction } = params;
+  const isPaused = status === 'paused';
+  return [
+    {
+      label: recorderHidden ? 'Show Recorder Bar' : 'Hide Recorder Bar',
+      click: () => onAction(recorderHidden ? 'recording-show' : 'recording-hide'),
+    },
+    {
+      label: micMuted ? 'Unmute Mic (Ctrl+Alt+N)' : 'Mute Mic (Ctrl+Alt+N)',
+      click: () => onAction('recording-toggle-mic'),
+    },
+    {
+      label: isPaused ? 'Resume Recording' : 'Pause Recording',
+      click: () => onAction('recording-pause-resume'),
+    },
+    {
+      label: 'Finish & Save Recording',
+      click: () => onAction('recording-stop'),
+    },
+    {
+      label: 'Stop & Discard',
+      click: () => onAction('recording-discard'),
+    },
+  ];
+}
+
 export const ELECTRON_SECURITY_DEFAULTS = {
   webPreferences: {
     contextIsolation: true,
@@ -143,6 +222,7 @@ interface ElectronBrowserWindowLike {
   isDestroyed?: () => boolean;
   getNativeWindowHandle?: () => Buffer;
   restore: () => void;
+  getBounds?: () => { x: number; y: number; width: number; height: number };
   setBounds?: (bounds: { x: number; y: number; width: number; height: number }) => void;
   setSize?: (width: number, height: number) => void;
   setContentSize?: (width: number, height: number) => void;
@@ -150,11 +230,13 @@ interface ElectronBrowserWindowLike {
   setAlwaysOnTop?: (flag: boolean, level?: string) => void;
   setVisibleOnAllWorkspaces?: (visible: boolean, opts?: { visibleOnFullScreen?: boolean }) => void;
   setIgnoreMouseEvents?: (ignore: boolean, opts?: { forward?: boolean }) => void;
+  setMenuBarVisibility?: (visible: boolean) => void;
   on: (event: string, listener: (...args: unknown[]) => void) => void;
   once?: (event: string, listener: (...args: unknown[]) => void) => void;
   webContents: {
     send: (channel: string, payload?: unknown) => void;
     once: (event: string, listener: () => void) => void;
+    on?: (event: string, listener: (...args: unknown[]) => void) => void;
   };
 }
 
@@ -424,6 +506,7 @@ export async function startElectronShell(explicitUrl = process.env.APP_URL): Pro
       parts.push('WebRTCPipeWireCapturer');
       app.commandLine.appendSwitch('enable-features', parts.join(','));
     }
+    app.commandLine.appendSwitch('enable-transparent-visuals');
   }
 
   if (!app.requestSingleInstanceLock()) {
@@ -456,9 +539,44 @@ export async function startElectronShell(explicitUrl = process.env.APP_URL): Pro
   let captureWindow: ElectronBrowserWindowLike | null = null;
   let recorderWindow: ElectronBrowserWindowLike | null = null;
   let clipboardWindow: ElectronBrowserWindowLike | null = null;
+  let effectsWindow: ElectronBrowserWindowLike | null = null;
+  let clipboardKeepOpen = false;
   let isQuitting = false;
   let trayCreated = false;
   let capturingInProgress = false;
+
+  const sessionType = (process.env.XDG_SESSION_TYPE || '').toLowerCase();
+  const isWaylandSession = sessionType === 'wayland';
+  const isX11Session = sessionType === 'x11';
+  type EffectsMode =
+    | 'off'
+    | 'pen'
+    | 'highlighter'
+    | 'arrow'
+    | 'rect'
+    | 'ellipse'
+    | 'line'
+    | 'spotlight'
+    | 'zoom-target';
+  let effectsMode: EffectsMode = 'off';
+  let effectsInteractive = false;
+  let recordingZoomActive = false;
+  let zoomOverlayState: { active: boolean; scale: number; nx: number; ny: number; expiresAtMs?: number | null } = {
+    active: false,
+    scale: 1.65,
+    nx: 0.5,
+    ny: 0.5,
+    expiresAtMs: null,
+  };
+  let recordingHotkeysActive = false;
+  let recordingOwnerSenderId: number | null = null;
+  let shortcutRecordingActive = false;
+  let recorderHidden = false;
+  let micMutedState = false;
+  let ripplesEnabled = true;
+  let keysEnabled = true;
+  let cursorPollTimer: NodeJS.Timeout | null = null;
+  let baseHotkeysMap: Record<string, string> = {};
 
   const pendingSnapshots = new Map<string, { dataUrl: string; width: number; height: number }>();
   const pinPayloads = new Map<string, { id: string; title: string; dataUrl: string; width: number; height: number }>();
@@ -466,6 +584,30 @@ export async function startElectronShell(explicitUrl = process.env.APP_URL): Pro
   let activeRecordingState: { status: string; elapsedMs: number } = { status: 'idle', elapsedMs: 0 };
   const picturesDir = path.join(os.homedir(), 'Pictures', 'OmniCapture');
   const resolvedDataDir = backend?.dataDir || process.env.OMNICAPTURE_DATA_DIR || path.join(app.getPath('userData'), 'data');
+  const clipboardStatePath = path.join(app.getPath('userData'), 'clipboard-window-state.json');
+  setAutoPasteTokenPath(path.join(app.getPath('userData'), 'remote-desktop-token.txt'));
+
+  const loadClipboardWindowSize = (workArea: { width: number; height: number }) => {
+    try {
+      if (fs.existsSync(clipboardStatePath)) {
+        const parsed = JSON.parse(fs.readFileSync(clipboardStatePath, 'utf8')) as { width?: number; height?: number };
+        return clampClipboardWindowSize(parsed, workArea);
+      }
+    } catch {
+      // fall back to default size
+    }
+    return clampClipboardWindowSize(null, workArea);
+  };
+
+  const saveClipboardWindowSize = (width: number, height: number) => {
+    try {
+      const wa = getCursorDisplay()?.workArea ?? { width: 1440, height: 900 };
+      const clamped = clampClipboardWindowSize({ width, height }, wa);
+      fs.writeFileSync(clipboardStatePath, JSON.stringify(clamped), 'utf8');
+    } catch {
+      // ignore disk write errors
+    }
+  };
 
   const showOsNotification = (title: string, body: string) => {
     try {
@@ -508,8 +650,44 @@ export async function startElectronShell(explicitUrl = process.env.APP_URL): Pro
       minHeight: Math.min(560, wa.height),
       title: 'OmniCapture Studio',
       icon: iconPath,
+      autoHideMenuBar: true,
       show: false,
       ...ELECTRON_SECURITY_DEFAULTS,
+    });
+    mainWindow.setMenuBarVisibility?.(false);
+    mainWindow.webContents.on?.('before-input-event', (rawEvt, rawInput) => {
+      if (!shortcutRecordingActive || !rawInput || typeof rawInput !== 'object') return;
+      const input = rawInput as {
+        type?: string;
+        key?: string;
+        code?: string;
+        isAutoRepeat?: boolean;
+        control?: boolean;
+        alt?: boolean;
+        shift?: boolean;
+        meta?: boolean;
+        modifiers?: string[];
+      };
+      if (input.type !== 'keyDown' || input.isAutoRepeat) return;
+      const mods = new Set((input.modifiers || []).map((m) => String(m).toLowerCase()));
+      const ctrlKey = Boolean(input.control || mods.has('control') || mods.has('ctrl'));
+      const altKey = Boolean(input.alt || mods.has('alt'));
+      const shiftKey = Boolean(input.shift || mods.has('shift'));
+      const metaKey = Boolean(input.meta || mods.has('meta') || mods.has('super'));
+      const key = String(input.key || '');
+      const hasMods = ctrlKey || altKey || shiftKey || metaKey;
+      if (key === 'Escape' || ((key === 'Backspace' || key === 'Delete') && !hasMods)) return;
+      const combo = formatShortcutFromEvent({
+        ctrlKey,
+        altKey,
+        shiftKey,
+        metaKey,
+        key,
+        code: String(input.code || ''),
+      });
+      if (!combo) return;
+      (rawEvt as { preventDefault?: () => void })?.preventDefault?.();
+      mainWindow?.webContents.send('omnicapture:command', { id: 'shortcut-captured', combo });
     });
 
     mainWindow.on('close', (rawEvt) => {
@@ -520,8 +698,20 @@ export async function startElectronShell(explicitUrl = process.env.APP_URL): Pro
       }
     });
 
+    mainWindow.on('hide', () => {
+      shortcutRecordingActive = false;
+    });
+
     mainWindow.on('closed', () => {
+      shortcutRecordingActive = false;
       mainWindow = null;
+      if (recordingOwnerSenderId !== null && (!recorderWindow || recorderWindow.isDestroyed?.())) {
+        recordingOwnerSenderId = null;
+        if (activeRecordingState.status === 'recording' || activeRecordingState.status === 'paused') {
+          activeRecordingState = { status: 'idle', elapsedMs: 0 };
+          rebuildTrayMenu();
+        }
+      }
     });
 
     if (payload && typeof payload === 'object') {
@@ -673,17 +863,43 @@ export async function startElectronShell(explicitUrl = process.env.APP_URL): Pro
     }
   };
 
+  const setRecorderHidden = (hidden: boolean, notifyUser = false) => {
+    recorderHidden = hidden;
+    if (recorderWindow && !recorderWindow.isDestroyed?.()) {
+      if (hidden) {
+        recorderWindow.hide();
+        if (notifyUser) {
+          showOsNotification(
+            'Recorder bar hidden',
+            'Use the top tray menu or press Ctrl+Alt+R to pause, finish, or show it.',
+          );
+        }
+      } else {
+        recorderWindow.show();
+        recorderWindow.focus();
+      }
+    }
+    const payload = { id: 'recorder-visibility', hidden };
+    if (mainWindow && !mainWindow.isDestroyed?.()) {
+      mainWindow.webContents.send('omnicapture:command', payload);
+    }
+    if (recorderWindow && !recorderWindow.isDestroyed?.()) {
+      recorderWindow.webContents.send('omnicapture:command', payload);
+    }
+    rebuildTrayMenu();
+  };
+
   const openFloatingRecorder = async (mode = 'screen') => {
     if (recorderWindow && !recorderWindow.isDestroyed?.()) {
-      recorderWindow.show();
-      recorderWindow.focus();
+      setRecorderHidden(false);
       return;
     }
+    recorderHidden = false;
 
     const display = getCursorDisplay();
     const wa = display?.workArea ?? { x: 0, y: 0, width: 1440, height: 900 };
-    const winW = 384;
-    const winH = 388;
+    const winW = 360;
+    const winH = 310;
     const x = Math.max(wa.x, wa.x + wa.width - winW - 24);
     const y = Math.max(wa.y, wa.y + wa.height - winH - 24);
 
@@ -716,9 +932,247 @@ export async function startElectronShell(explicitUrl = process.env.APP_URL): Pro
 
     recorderWindow.on('closed', () => {
       recorderWindow = null;
+      recorderHidden = false;
+      micMutedState = false;
+      recordingZoomActive = false;
+      zoomOverlayState = { ...zoomOverlayState, active: false, expiresAtMs: null };
+      if (activeRecordingState.status === 'recording' || activeRecordingState.status === 'paused') {
+        recordingOwnerSenderId = null;
+        activeRecordingState = { status: 'idle', elapsedMs: 0 };
+        rebuildTrayMenu();
+      }
+      inputMonitor.stop();
+      setRecordingHotkeysActive(false);
+      closeEffectsOverlay();
+      if (mainWindow && !mainWindow.isDestroyed?.()) {
+        mainWindow.webContents.send('omnicapture:command', { id: 'recorder-visibility', hidden: false });
+      }
     });
 
     await recorderWindow.loadURL(`${targetUrl}/?window=recorder&mode=${encodeURIComponent(mode)}`);
+  };
+
+  const emitEffectsKey = (label: string) => {
+    if (!keysEnabled) return;
+    // On Wayland, never pop a fullscreen-ish transparent overlay window solely for a key badge
+    // when no drawing/spotlight/zoom effect is active (prevents compositor black-backing artifacts).
+    if (isWaylandSession && (!effectsWindow || effectsWindow.isDestroyed?.() || (effectsMode === 'off' && !zoomOverlayState.active))) {
+      return;
+    }
+    if (effectsWindow && !effectsWindow.isDestroyed?.()) {
+      effectsWindow.webContents.send('omnicapture:command', { id: 'effects-key', label });
+    }
+  };
+
+  const inputMonitor = new GlobalInputMonitor((evt) => {
+    if (!effectsWindow || effectsWindow.isDestroyed?.()) return;
+    if (evt.kind === 'click' && ripplesEnabled) {
+      const disp = screen?.getDisplayNearestPoint
+        ? screen.getDisplayNearestPoint({ x: evt.x, y: evt.y })
+        : screen?.getPrimaryDisplay();
+      const b = disp?.bounds ?? { x: 0, y: 0, width: 1280, height: 720 };
+      effectsWindow.webContents.send('omnicapture:command', {
+        id: 'effects-click',
+        nx: Math.max(0, Math.min(1, (evt.x - b.x) / Math.max(1, b.width))),
+        ny: Math.max(0, Math.min(1, (evt.y - b.y) / Math.max(1, b.height))),
+        button: evt.button,
+      });
+    } else if (evt.kind === 'key' && keysEnabled) {
+      emitEffectsKey(evt.label);
+    }
+  }, true);
+
+  const getEffectsState = () => ({
+    mode: effectsMode,
+    interactive: effectsInteractive,
+    cursorTracking: isX11Session,
+    isWayland: isWaylandSession,
+    ripplesEnabled,
+    keysEnabled,
+    zoomOverlay: zoomOverlayState,
+    inputMonitor: inputMonitor.getStatus(),
+  });
+
+  const stopCursorPolling = () => {
+    if (cursorPollTimer) {
+      clearInterval(cursorPollTimer);
+      cursorPollTimer = null;
+    }
+  };
+
+  const syncCursorPolling = () => {
+    const needsPolling =
+      isX11Session &&
+      recordingHotkeysActive &&
+      Boolean(screen?.getCursorScreenPoint) &&
+      (effectsMode === 'spotlight' || recordingZoomActive);
+    if (!needsPolling) {
+      stopCursorPolling();
+      return;
+    }
+    if (cursorPollTimer) return;
+    cursorPollTimer = setInterval(() => {
+      if (!screen?.getCursorScreenPoint) return;
+      const pt = screen.getCursorScreenPoint();
+      const disp = screen.getDisplayNearestPoint ? screen.getDisplayNearestPoint(pt) : screen.getPrimaryDisplay();
+      const b = disp?.bounds ?? { x: 0, y: 0, width: 1280, height: 720 };
+      const nx = Math.max(0, Math.min(1, (pt.x - b.x) / Math.max(1, b.width)));
+      const ny = Math.max(0, Math.min(1, (pt.y - b.y) / Math.max(1, b.height)));
+      if (effectsWindow && !effectsWindow.isDestroyed?.() && effectsMode === 'spotlight') {
+        effectsWindow.webContents.send('omnicapture:command', { id: 'effects-cursor', nx, ny });
+      }
+      if (recorderWindow && !recorderWindow.isDestroyed?.() && recordingZoomActive) {
+        recorderWindow.webContents.send('omnicapture:command', { id: 'effects-cursor', nx, ny });
+        zoomOverlayState = { ...zoomOverlayState, active: true, nx, ny };
+        if (effectsWindow && !effectsWindow.isDestroyed?.()) {
+          effectsWindow.webContents.send('omnicapture:command', {
+            id: 'zoom-overlay',
+            ...zoomOverlayState,
+          });
+        }
+      }
+    }, 33);
+  };
+
+  const broadcastEffectsState = () => {
+    const payload = { id: 'effects-mode', mode: effectsMode, interactive: effectsInteractive };
+    if (effectsWindow && !effectsWindow.isDestroyed?.()) {
+      effectsWindow.webContents.send('omnicapture:command', payload);
+    }
+    if (recorderWindow && !recorderWindow.isDestroyed?.()) {
+      recorderWindow.webContents.send('omnicapture:command', payload);
+    }
+    if (mainWindow && !mainWindow.isDestroyed?.()) {
+      mainWindow.webContents.send('omnicapture:command', payload);
+    }
+  };
+
+  const openEffectsOverlay = async () => {
+    if (effectsWindow && !effectsWindow.isDestroyed?.()) return effectsWindow;
+    const display = getCursorDisplay();
+    const wa = display?.workArea ?? { x: 0, y: 0, width: 1440, height: 900 };
+    // Never use fullscreen:true or exact monitor dimensions on transparent overlays:
+    // GNOME Mutter can composite fullscreen transparent surfaces over an opaque black layer.
+    const winW = Math.max(320, wa.width);
+    const winH = Math.max(200, wa.height - 1);
+
+    const win = new BrowserWindow({
+      x: wa.x,
+      y: wa.y,
+      width: winW,
+      height: winH,
+      title: 'OmniCapture Spotlight & Draw',
+      ...(isWaylandSession ? {} : { type: 'toolbar' }),
+      frame: false,
+      transparent: true,
+      alwaysOnTop: true,
+      skipTaskbar: true,
+      resizable: false,
+      movable: false,
+      hasShadow: false,
+      backgroundColor: '#00000000',
+      show: false,
+      icon: iconPath,
+      ...ELECTRON_SECURITY_DEFAULTS,
+    });
+
+    effectsWindow = win;
+    win.setAlwaysOnTop?.(true, 'screen-saver');
+    win.setVisibleOnAllWorkspaces?.(true, { visibleOnFullScreen: true });
+    win.setIgnoreMouseEvents?.(true, { forward: true });
+
+    let revealed = false;
+    const revealIfActive = () => {
+      if (revealed || effectsWindow !== win || win.isDestroyed?.() || (effectsMode === 'off' && !zoomOverlayState.active)) return;
+      revealed = true;
+      if (effectsInteractive) {
+        win.show();
+        win.focus();
+      } else if (win.showInactive) {
+        win.showInactive();
+      } else {
+        win.show();
+      }
+      win.setIgnoreMouseEvents?.(!effectsInteractive, { forward: true });
+    };
+
+    win.webContents.once('did-finish-load', () => {
+      setTimeout(revealIfActive, 40);
+    });
+
+    win.on('closed', () => {
+      if (effectsWindow === win) {
+        effectsWindow = null;
+        effectsMode = 'off';
+        effectsInteractive = false;
+        stopCursorPolling();
+        broadcastEffectsState();
+      }
+    });
+
+    await win.loadURL(`${targetUrl}/?window=effects`);
+    return win;
+  };
+
+  const closeEffectsOverlay = () => {
+    stopCursorPolling();
+    effectsMode = 'off';
+    effectsInteractive = false;
+    zoomOverlayState = { ...zoomOverlayState, active: false, expiresAtMs: null };
+    if (effectsWindow && !effectsWindow.isDestroyed?.()) {
+      const win = effectsWindow;
+      effectsWindow = null;
+      win.close?.();
+    }
+    broadcastEffectsState();
+  };
+
+  const syncEffectsOverlayVisibility = async () => {
+    const shouldShow = effectsMode !== 'off' || zoomOverlayState.active;
+    if (!shouldShow) {
+      if (effectsWindow && !effectsWindow.isDestroyed?.()) {
+        if (isWaylandSession) {
+          // Close completely on Wayland when idle so no extra overlay window lingers in Alt+Tab
+          const win = effectsWindow;
+          effectsWindow = null;
+          win.close?.();
+        } else {
+          effectsWindow.setIgnoreMouseEvents?.(true, { forward: true });
+          effectsWindow.hide();
+        }
+      }
+      return;
+    }
+    if (!effectsWindow || effectsWindow.isDestroyed?.()) {
+      await openEffectsOverlay();
+    }
+    if (effectsWindow && !effectsWindow.isDestroyed?.()) {
+      effectsWindow.setIgnoreMouseEvents?.(!effectsInteractive, { forward: true });
+      if (effectsInteractive) {
+        effectsWindow.show();
+        effectsWindow.focus();
+      } else if (effectsWindow.showInactive) {
+        effectsWindow.showInactive();
+      } else {
+        effectsWindow.show();
+      }
+    }
+  };
+
+  const isDrawingMode = (m: EffectsMode) =>
+    m === 'pen' || m === 'highlighter' || m === 'arrow' || m === 'rect' || m === 'ellipse' || m === 'line';
+
+  const applyEffectsMode = async (next: EffectsMode) => {
+    effectsMode = next;
+    effectsInteractive =
+      isDrawingMode(next) ||
+      next === 'zoom-target' ||
+      (next === 'spotlight' && !isX11Session);
+
+    await syncEffectsOverlayVisibility();
+    syncCursorPolling();
+    broadcastEffectsState();
+    return getEffectsState();
   };
 
   const openPinWindow = async (payload: { id: string; title: string; dataUrl: string; width: number; height: number }) => {
@@ -726,16 +1180,18 @@ export async function startElectronShell(explicitUrl = process.env.APP_URL): Pro
     pinPayloads.set(pinId, payload);
 
     const winW = Math.min(680, Math.max(220, Math.round(payload.width || 320)));
-    const winH = Math.min(540, Math.max(150, Math.round((payload.height || 240) + 38)));
+    const winH = Math.min(540, Math.max(150, Math.round(payload.height || 240)));
 
     const pinWin = new BrowserWindow({
       width: winW,
       height: winH,
       frame: false,
+      transparent: true,
+      hasShadow: false,
       alwaysOnTop: true,
       skipTaskbar: true,
       resizable: true,
-      backgroundColor: '#0f172a',
+      backgroundColor: '#00000000',
       show: false,
       icon: iconPath,
       ...ELECTRON_SECURITY_DEFAULTS,
@@ -759,53 +1215,84 @@ export async function startElectronShell(explicitUrl = process.env.APP_URL): Pro
 
   const openClipboardWindow = async () => {
     if (clipboardWindow && !clipboardWindow.isDestroyed?.()) {
-      clipboardWindow.close?.();
-      clipboardWindow = null;
+      if (clipboardKeepOpen) {
+        clipboardWindow.show();
+        clipboardWindow.focus();
+      } else {
+        clipboardWindow.close?.();
+        clipboardWindow = null;
+      }
       return;
     }
 
+    clipboardKeepOpen = false;
     const display = getCursorDisplay();
     const wa = display?.workArea ?? { x: 0, y: 0, width: 1440, height: 900 };
-    const winW = 420;
-    const winH = 520;
+    const savedSize = loadClipboardWindowSize(wa);
+    const winW = savedSize.width;
+    const winH = savedSize.height;
     const x = Math.max(wa.x, wa.x + Math.round((wa.width - winW) / 2));
     const y = Math.max(wa.y, wa.y + Math.round((wa.height - winH) / 3));
 
-    clipboardWindow = new BrowserWindow({
+    const win = new BrowserWindow({
       x,
       y,
       width: winW,
       height: winH,
+      minWidth: 320,
+      minHeight: 320,
       frame: false,
       transparent: true,
       alwaysOnTop: true,
       skipTaskbar: true,
-      resizable: false,
+      resizable: true,
       backgroundColor: '#00000000',
       show: false,
       icon: iconPath,
       ...ELECTRON_SECURITY_DEFAULTS,
     });
+    clipboardWindow = win;
 
-    clipboardWindow.setAlwaysOnTop?.(true, 'screen-saver');
-    clipboardWindow.setVisibleOnAllWorkspaces?.(true, { visibleOnFullScreen: true });
+    let saveSizeTimer: NodeJS.Timeout | null = null;
+    const persistSize = () => {
+      if (win.isDestroyed?.() || !win.getBounds) return;
+      const b = win.getBounds();
+      saveClipboardWindowSize(b.width, b.height);
+    };
 
-    clipboardWindow.once?.('ready-to-show', () => {
-      if (clipboardWindow && !clipboardWindow.isDestroyed?.()) {
-        clipboardWindow.show();
-        clipboardWindow.focus();
+    win.on('resize', () => {
+      if (saveSizeTimer) clearTimeout(saveSizeTimer);
+      saveSizeTimer = setTimeout(persistSize, 180);
+    });
+    win.on('resized', persistSize);
+
+    win.setAlwaysOnTop?.(true, 'screen-saver');
+    win.setVisibleOnAllWorkspaces?.(true, { visibleOnFullScreen: true });
+
+    win.once?.('ready-to-show', () => {
+      if (clipboardWindow === win && !win.isDestroyed?.()) {
+        win.show();
+        win.focus();
       }
     });
-    clipboardWindow.on('blur', () => {
-      if (clipboardWindow && !clipboardWindow.isDestroyed?.()) {
-        clipboardWindow.close?.();
+    win.on('blur', () => {
+      if (!clipboardKeepOpen && clipboardWindow === win && !win.isDestroyed?.()) {
+        persistSize();
+        win.close?.();
       }
     });
-    clipboardWindow.on('closed', () => {
-      clipboardWindow = null;
+    win.on('closed', () => {
+      if (saveSizeTimer) {
+        clearTimeout(saveSizeTimer);
+        saveSizeTimer = null;
+      }
+      if (clipboardWindow === win) {
+        clipboardKeepOpen = false;
+        clipboardWindow = null;
+      }
     });
 
-    await clipboardWindow.loadURL(`${targetUrl}/?window=clipboard`);
+    await win.loadURL(`${targetUrl}/?window=clipboard`);
   };
 
   /** Route tray, global shortcut, and CLI commands without opening mainWindow unless requested. */
@@ -827,7 +1314,39 @@ export async function startElectronShell(explicitUrl = process.env.APP_URL): Pro
       void openFloatingRecorder('screen');
     } else if (id === 'clipboard-popover') {
       void openClipboardWindow();
-    } else if (id === 'recording-pause-resume' || id === 'recording-stop' || id === 'recording-discard') {
+    } else if (id === 'recording-show') {
+      setRecorderHidden(false);
+    } else if (id === 'recording-hide') {
+      setRecorderHidden(true, true);
+    } else if (id === 'recording-toggle-hidden') {
+      setRecorderHidden(!recorderHidden, !recorderHidden);
+    } else if (
+      id === 'recording-toggle-mic' ||
+      id === 'recording-toggle-zoom' ||
+      id === 'recording-toggle-draw' ||
+      id === 'recording-toggle-spotlight' ||
+      id === 'recording-add-chapter'
+    ) {
+      // On Wayland, recording shortcuts stay registered in the single portal session and are gated in memory
+      // so starting/stopping recording never calls unregisterAll() or re-opens GNOME's Add Shortcuts modal.
+      if (!recordingHotkeysActive) return;
+      const boundAccel = baseHotkeysMap[id] || '';
+      if (id === 'recording-toggle-zoom') emitEffectsKey(normalizeAcceleratorToUi(boundAccel || 'Ctrl+Alt+Z'));
+      else if (id === 'recording-toggle-draw') emitEffectsKey(normalizeAcceleratorToUi(boundAccel || 'Ctrl+Alt+Y'));
+      else if (id === 'recording-toggle-spotlight') emitEffectsKey(normalizeAcceleratorToUi(boundAccel || 'Ctrl+Alt+S'));
+      else if (id === 'recording-add-chapter') emitEffectsKey(normalizeAcceleratorToUi(boundAccel || 'Ctrl+Alt+M'));
+      else if (id === 'recording-toggle-mic') emitEffectsKey(normalizeAcceleratorToUi(boundAccel || 'Ctrl+Alt+N'));
+
+      if (recorderWindow && !recorderWindow.isDestroyed?.()) {
+        recorderWindow.webContents.send('omnicapture:command', { id });
+      } else if (mainWindow && !mainWindow.isDestroyed?.()) {
+        mainWindow.webContents.send('omnicapture:command', { id });
+      }
+    } else if (
+      id === 'recording-pause-resume' ||
+      id === 'recording-stop' ||
+      id === 'recording-discard'
+    ) {
       if (recorderWindow && !recorderWindow.isDestroyed?.()) {
         recorderWindow.webContents.send('omnicapture:command', { id });
       } else if (mainWindow && !mainWindow.isDestroyed?.()) {
@@ -838,22 +1357,58 @@ export async function startElectronShell(explicitUrl = process.env.APP_URL): Pro
     }
   };
 
-  const registerHotkeys = (hotkeys: Record<string, string>) => {
+  let lastHotkeysSignature = '';
+  let lastRegisteredResult: { registered: string[]; failed: string[] } = { registered: [], failed: [] };
+
+  const applyHotkeysMap = (hotkeys: Record<string, string>) => {
+    if (!globalShortcut) return { registered: [], failed: [] };
+    const sig = serializeHotkeysSignature(hotkeys);
+    // Avoid calling unregisterAll() when bindings did not change: on GNOME Wayland that tears down
+    // the GlobalShortcuts portal session and pops up the "Add Keyboard Shortcuts" modal again!
+    if (sig === lastHotkeysSignature) {
+      return lastRegisteredResult;
+    }
+    lastHotkeysSignature = sig;
     const registered: string[] = [];
     const failed: string[] = [];
-    if (!globalShortcut) return { registered, failed };
     globalShortcut.unregisterAll();
     for (const [id, accelerator] of Object.entries(hotkeys)) {
       if (!accelerator.trim()) continue;
       try {
-        const ok = globalShortcut.register(accelerator, () => dispatchDesktopCommand(id));
+        const ok = globalShortcut.register(accelerator, () => {
+          if (shortcutRecordingActive && mainWindow && !mainWindow.isDestroyed?.()) {
+            mainWindow.webContents.send('omnicapture:command', {
+              id: 'shortcut-captured',
+              combo: normalizeAcceleratorToUi(accelerator),
+            });
+            return;
+          }
+          dispatchDesktopCommand(id);
+        });
         if (ok) registered.push(id);
         else failed.push(id);
       } catch {
         failed.push(id);
       }
     }
-    return { registered, failed };
+    lastRegisteredResult = { registered, failed };
+    return lastRegisteredResult;
+  };
+
+  const registerHotkeys = (hotkeys: Record<string, string>) => {
+    baseHotkeysMap = { ...hotkeys };
+    // On Wayland, always bind the full stable set once (base + recording) so starting/stopping
+    // recording never alters the portal session or re-triggers GNOME's shortcut approval dialog.
+    return applyHotkeysMap(mergeRecordingHotkeys(baseHotkeysMap, isWaylandSession || recordingHotkeysActive));
+  };
+
+  const setRecordingHotkeysActive = (active: boolean) => {
+    if (recordingHotkeysActive === active) return;
+    recordingHotkeysActive = active;
+    if (!isWaylandSession) {
+      applyHotkeysMap(mergeRecordingHotkeys(baseHotkeysMap, recordingHotkeysActive));
+    }
+    syncCursorPolling();
   };
 
   let trayInstance: InstanceType<NonNullable<MinimalElectronModule['Tray']>> | null = null;
@@ -894,21 +1449,46 @@ export async function startElectronShell(explicitUrl = process.env.APP_URL): Pro
     }
   };
 
-  const rebuildTrayMenu = () => {
-    if (!trayInstance || !Menu) return;
+  let lastTrayTooltip = '';
+  const updateTrayTooltip = () => {
+    if (!trayInstance) return;
     const isRecordingAudio = sysAudioRecorder.isRecording();
     const isRecordingLive = activeRecordingState.status === 'recording' || activeRecordingState.status === 'paused';
+    // Keep tooltip text stable across timer ticks: on GNOME AppIndicator, calling setToolTip()
+    // with changing timestamps every second emits DBus updates that flicker an open menu!
+    const nextTip = isRecordingLive
+      ? `OmniCapture Studio — ${activeRecordingState.status === 'paused' ? 'Paused' : 'Recording'}`
+      : isRecordingAudio
+        ? 'OmniCapture Studio — Recording System Audio'
+        : 'OmniCapture Studio';
+    if (nextTip === lastTrayTooltip) return;
+    lastTrayTooltip = nextTip;
+    trayInstance.setToolTip(nextTip);
+  };
+
+  let lastTrayMenuSignature = '';
+  const rebuildTrayMenu = () => {
+    if (!trayInstance || !Menu) return;
+    updateTrayTooltip();
+    const isRecordingLive = activeRecordingState.status === 'recording' || activeRecordingState.status === 'paused';
     const isClipPaused = clipboardDaemon?.isPaused() ?? false;
-    const mins = Math.floor(activeRecordingState.elapsedMs / 60000);
-    const secs = Math.floor((activeRecordingState.elapsedMs % 60000) / 1000);
-    const elapsedFmt = `${mins}:${String(secs).padStart(2, '0')}`;
-    trayInstance.setToolTip(
-      isRecordingLive
-        ? `OmniCapture Studio — ${activeRecordingState.status === 'paused' ? 'Paused' : 'Recording'} (${elapsedFmt})`
-        : isRecordingAudio
-          ? 'OmniCapture Studio — Recording System Audio'
-          : 'OmniCapture Studio',
-    );
+    const signature = isRecordingLive
+      ? `live|${activeRecordingState.status}|${recorderHidden}|${micMutedState}`
+      : `idle|${isClipPaused}|${recentTrayClips.map((c) => c.id + c.label).join(',')}`;
+    // Skip setContextMenu when menu items did not change: rebuilding an open AppIndicator DBus menu causes flickering!
+    if (signature === lastTrayMenuSignature) return;
+    lastTrayMenuSignature = signature;
+
+    if (isRecordingLive) {
+      const liveTemplate = buildLiveRecordingTrayItems({
+        status: activeRecordingState.status,
+        recorderHidden,
+        micMuted: micMutedState,
+        onAction: (id) => dispatchDesktopCommand(id),
+      });
+      trayInstance.setContextMenu(Menu.buildFromTemplate(liveTemplate));
+      return;
+    }
 
     const recentClipSubmenu =
       recentTrayClips.length > 0
@@ -924,26 +1504,7 @@ export async function startElectronShell(explicitUrl = process.env.APP_URL): Pro
           }))
         : [{ label: 'No recent clipboard entries', enabled: false }];
 
-    const liveRecordingSection: Array<Record<string, unknown>> = isRecordingLive
-      ? [
-          {
-            label: activeRecordingState.status === 'paused' ? `Resume Recording (${elapsedFmt})` : `Pause Recording (${elapsedFmt})`,
-            click: () => dispatchDesktopCommand('recording-pause-resume'),
-          },
-          {
-            label: 'Stop & Save Recording',
-            click: () => dispatchDesktopCommand('recording-stop'),
-          },
-          {
-            label: 'Discard Recording',
-            click: () => dispatchDesktopCommand('recording-discard'),
-          },
-          { type: 'separator' },
-        ]
-      : [];
-
     const template: Array<Record<string, unknown>> = [
-      ...liveRecordingSection,
       ...TRAY_MENU_ACTIONS.slice(0, 5).map((item) => ({
         label: item.label,
         accelerator: item.accelerator,
@@ -1060,7 +1621,8 @@ export async function startElectronShell(explicitUrl = process.env.APP_URL): Pro
   ipcMain?.handle('omnicapture:open-capture', (_e, mode: unknown, delayMs: unknown) => {
     const m = mode === 'fullscreen' ? 'fullscreen' : mode === 'last_region' ? 'last_region' : 'region';
     const d = typeof delayMs === 'number' && Number.isFinite(delayMs) ? Math.max(0, Math.min(60_000, delayMs)) : 0;
-    void openCaptureOverlay(m, true, d);
+    // Always keep capture fully detached — never reopen mainWindow automatically
+    void openCaptureOverlay(m, false, d);
   });
   ipcMain?.handle('omnicapture:pick-recording-region', async () => {
     if (pendingRegionPickerResolve) {
@@ -1085,16 +1647,163 @@ export async function startElectronShell(explicitUrl = process.env.APP_URL): Pro
   });
   ipcMain?.handle('omnicapture:set-recording-state', (_e, state: unknown) => {
     if (!state || typeof state !== 'object') return;
+    const senderId = (_e as { sender?: { id?: number } } | null)?.sender?.id;
     const s = state as { status?: unknown; elapsedMs?: unknown };
     const nextStatus = String(s.status || 'idle');
     const prevStatus = activeRecordingState.status;
+    const isNowLive = nextStatus === 'recording' || nextStatus === 'paused';
+    const wasLive = prevStatus === 'recording' || prevStatus === 'paused';
+
+    // Ownership guard: ignore idle updates from an inactive window (e.g. Studio tab mounted
+    // while Quick Recorder is recording) so tray menu never toggles back & forth or flickers.
+    if (wasLive && !isNowLive && recordingOwnerSenderId !== null && typeof senderId === 'number' && senderId !== recordingOwnerSenderId) {
+      return;
+    }
+    if (isNowLive && typeof senderId === 'number') {
+      recordingOwnerSenderId = senderId;
+    } else if (!isNowLive && (typeof senderId !== 'number' || senderId === recordingOwnerSenderId)) {
+      recordingOwnerSenderId = null;
+    }
+
     activeRecordingState = {
       status: nextStatus,
       elapsedMs: Math.max(0, Number(s.elapsedMs || 0)),
     };
-    if (nextStatus !== prevStatus || nextStatus === 'recording' || nextStatus === 'paused') {
+    if (isNowLive && !wasLive) {
+      setRecordingHotkeysActive(true);
+      inputMonitor.start();
+      // Open effects overlay lazily only when an effect is enabled (never eagerly on Wayland!)
+      if (isX11Session) {
+        void openEffectsOverlay();
+      }
+    } else if (!isNowLive && wasLive) {
+      recordingZoomActive = false;
+      micMutedState = false;
+      inputMonitor.stop();
+      setRecordingHotkeysActive(false);
+      closeEffectsOverlay();
+      if (recorderHidden && nextStatus === 'idle') {
+        setRecorderHidden(false);
+      }
+    }
+    if (mainWindow && !mainWindow.isDestroyed?.() && (nextStatus !== prevStatus || isNowLive)) {
+      mainWindow.webContents.send('omnicapture:command', {
+        id: 'recording-state',
+        status: nextStatus,
+        elapsedMs: activeRecordingState.elapsedMs,
+      });
+    }
+    if (nextStatus !== prevStatus) {
       rebuildTrayMenu();
     }
+  });
+  ipcMain?.handle('omnicapture:set-recorder-hidden', (_e, payload: unknown) => {
+    if (payload && typeof payload === 'object') {
+      const { hidden, notify } = payload as { hidden?: unknown; notify?: unknown };
+      setRecorderHidden(Boolean(hidden), Boolean(notify));
+    } else {
+      setRecorderHidden(Boolean(payload), false);
+    }
+    return recorderHidden;
+  });
+  ipcMain?.handle('omnicapture:get-recorder-hidden', () => recorderHidden);
+  ipcMain?.handle('omnicapture:set-shortcut-recording', (_e, active: unknown) => {
+    shortcutRecordingActive = Boolean(active);
+    return shortcutRecordingActive;
+  });
+  ipcMain?.handle('omnicapture:recording-action', (_e, action: unknown) => {
+    if (action === 'pause-resume') dispatchDesktopCommand('recording-pause-resume');
+    else if (action === 'stop') dispatchDesktopCommand('recording-stop');
+    else if (action === 'discard') dispatchDesktopCommand('recording-discard');
+    else if (action === 'toggle-mic') dispatchDesktopCommand('recording-toggle-mic');
+  });
+  ipcMain?.handle('omnicapture:set-mic-muted', (_e, muted: unknown) => {
+    micMutedState = Boolean(muted);
+    if (mainWindow && !mainWindow.isDestroyed?.()) {
+      mainWindow.webContents.send('omnicapture:command', { id: 'mic-muted', muted: micMutedState });
+    }
+    rebuildTrayMenu();
+  });
+  ipcMain?.handle('omnicapture:set-effects-prefs', (_e, prefs: unknown) => {
+    if (prefs && typeof prefs === 'object') {
+      const p = prefs as { ripplesEnabled?: unknown; keysEnabled?: unknown };
+      if (typeof p.ripplesEnabled === 'boolean') ripplesEnabled = p.ripplesEnabled;
+      if (typeof p.keysEnabled === 'boolean') keysEnabled = p.keysEnabled;
+      if (effectsWindow && !effectsWindow.isDestroyed?.()) {
+        effectsWindow.webContents.send('omnicapture:command', {
+          id: 'effects-prefs',
+          ripplesEnabled,
+          keysEnabled,
+        });
+      }
+    }
+  });
+  ipcMain?.handle('omnicapture:get-effects-state', () => getEffectsState());
+  ipcMain?.handle('omnicapture:set-effects-mode', async (_e, mode: unknown) => {
+    const validModes: EffectsMode[] = [
+      'pen', 'highlighter', 'arrow', 'rect', 'ellipse', 'line', 'spotlight', 'zoom-target',
+    ];
+    const next: EffectsMode = validModes.includes(mode as EffectsMode) ? (mode as EffectsMode) : 'off';
+    return applyEffectsMode(next);
+  });
+  ipcMain?.handle('omnicapture:set-effects-interactive', (_e, interactive: unknown) => {
+    effectsInteractive = Boolean(interactive);
+    if (effectsWindow && !effectsWindow.isDestroyed?.()) {
+      effectsWindow.setIgnoreMouseEvents?.(!effectsInteractive, { forward: true });
+      if (effectsInteractive) {
+        effectsWindow.show();
+        effectsWindow.focus();
+      }
+    }
+    broadcastEffectsState();
+    return effectsInteractive;
+  });
+  ipcMain?.handle('omnicapture:clear-effects', () => {
+    if (effectsWindow && !effectsWindow.isDestroyed?.()) {
+      effectsWindow.webContents.send('omnicapture:command', { id: 'effects-clear' });
+    }
+  });
+  ipcMain?.handle('omnicapture:set-zoom-active', (_e, active: unknown) => {
+    recordingZoomActive = Boolean(active);
+    if (!recordingZoomActive) {
+      zoomOverlayState = { ...zoomOverlayState, active: false, expiresAtMs: null };
+      if (effectsWindow && !effectsWindow.isDestroyed?.()) {
+        effectsWindow.webContents.send('omnicapture:command', { id: 'zoom-overlay', ...zoomOverlayState });
+      }
+      void syncEffectsOverlayVisibility();
+    }
+    syncCursorPolling();
+  });
+  ipcMain?.handle('omnicapture:set-zoom-overlay', async (_e, payload: unknown) => {
+    if (!payload || typeof payload !== 'object') return;
+    const p = payload as { active?: unknown; scale?: unknown; nx?: unknown; ny?: unknown; expiresAtMs?: unknown };
+    zoomOverlayState = {
+      active: Boolean(p.active),
+      scale: Math.max(1.15, Math.min(2.6, Number(p.scale || 1.65))),
+      nx: Math.max(0, Math.min(1, Number(p.nx ?? 0.5))),
+      ny: Math.max(0, Math.min(1, Number(p.ny ?? 0.5))),
+      expiresAtMs: typeof p.expiresAtMs === 'number' ? p.expiresAtMs : null,
+    };
+    await syncEffectsOverlayVisibility();
+    if (effectsWindow && !effectsWindow.isDestroyed?.()) {
+      effectsWindow.webContents.send('omnicapture:command', { id: 'zoom-overlay', ...zoomOverlayState });
+    }
+  });
+  ipcMain?.handle('omnicapture:submit-zoom-target', async (_e, point: unknown) => {
+    if (point && typeof point === 'object') {
+      const { nx, ny } = point as { nx?: unknown; ny?: unknown };
+      const payload = {
+        id: 'recording-zoom-target',
+        nx: Math.max(0, Math.min(1, Number(nx ?? 0.5))),
+        ny: Math.max(0, Math.min(1, Number(ny ?? 0.5))),
+      };
+      if (recorderWindow && !recorderWindow.isDestroyed?.()) {
+        recorderWindow.webContents.send('omnicapture:command', payload);
+      } else if (mainWindow && !mainWindow.isDestroyed?.()) {
+        mainWindow.webContents.send('omnicapture:command', payload);
+      }
+    }
+    await applyEffectsMode('off');
   });
   ipcMain?.handle('omnicapture:save-capture-file', (_e, payload: unknown) => {
     if (!payload || typeof payload !== 'object') return { ok: false, error: 'Invalid payload.' };
@@ -1156,6 +1865,10 @@ export async function startElectronShell(explicitUrl = process.env.APP_URL): Pro
   ipcMain?.handle('omnicapture:open-clipboard', () => {
     void openClipboardWindow();
   });
+  ipcMain?.handle('omnicapture:set-clipboard-keep-open', (_e, keepOpen: unknown) => {
+    clipboardKeepOpen = Boolean(keepOpen);
+    return clipboardKeepOpen;
+  });
   ipcMain?.handle('omnicapture:get-pending-snapshot', (_e, snapId: unknown) => {
     if (typeof snapId !== 'string') return null;
     const snap = pendingSnapshots.get(snapId) ?? null;
@@ -1173,6 +1886,42 @@ export async function startElectronShell(explicitUrl = process.env.APP_URL): Pro
   ipcMain?.handle('omnicapture:copy-text', async (_e, text: unknown) => {
     if (typeof text !== 'string') return false;
     return writeTextToOsClipboard(text);
+  });
+  ipcMain?.handle('omnicapture:copy-and-paste', async (_e, payload: unknown) => {
+    if (!payload || typeof payload !== 'object') return { copied: false, pasted: false };
+    const { text, imageDataUrl, closeWindow = true } = payload as {
+      text?: unknown;
+      imageDataUrl?: unknown;
+      closeWindow?: unknown;
+    };
+    const copied =
+      typeof imageDataUrl === 'string' && imageDataUrl
+        ? await writeImageToOsClipboard(imageDataUrl)
+        : typeof text === 'string'
+          ? await writeTextToOsClipboard(text)
+          : false;
+    if (!copied) return { copied: false, pasted: false };
+    if (!closeWindow) return { copied: true, pasted: false };
+
+    const win = clipboardWindow;
+    if (win && !win.isDestroyed?.()) {
+      if (win.getBounds) {
+        const b = win.getBounds();
+        saveClipboardWindowSize(b.width, b.height);
+      }
+      clipboardKeepOpen = false;
+      clipboardWindow = null;
+      win.hide();
+      win.close?.();
+    }
+
+    // Wait briefly so OS focus returns to the previously active input field before sending Ctrl+V
+    await new Promise((r) => setTimeout(r, 170));
+    const pasteRes = await triggerSystemPaste();
+    if (!pasteRes.pasted && pasteRes.hint) {
+      showOsNotification('Clipboard copied', pasteRes.hint);
+    }
+    return { copied: true, pasted: pasteRes.pasted, hint: pasteRes.hint };
   });
   ipcMain?.handle('omnicapture:set-clipboard-paused', (_e, paused: unknown) => {
     clipboardDaemon?.setPaused(Boolean(paused));
@@ -1205,11 +1954,25 @@ export async function startElectronShell(explicitUrl = process.env.APP_URL): Pro
     const sender = (event as { sender?: unknown })?.sender;
     const win = sender ? BrowserWindow.fromWebContents?.(sender) : null;
     if (!win || !dims || typeof dims !== 'object') return;
-    const { width, height } = dims as { width?: unknown; height?: unknown };
-    const w = Math.max(120, Math.round(Number(width || 0)));
-    const h = Math.max(60, Math.round(Number(height || 0)));
-    if (win.setContentSize) win.setContentSize(w, h);
-    else win.setSize?.(w, h);
+    const { width, height, anchorRight } = dims as { width?: unknown; height?: unknown; anchorRight?: unknown };
+    const w = Math.max(88, Math.round(Number(width || 0)));
+    const h = Math.max(48, Math.round(Number(height || 0)));
+    if (anchorRight && win.getBounds && win.setBounds) {
+      const b = win.getBounds();
+      const rightEdge = b.x + b.width;
+      const bottomEdge = b.y + b.height;
+      const wa = getCursorDisplay()?.workArea ?? { x: 0, y: 0, width: 1440, height: 900 };
+      const nextX = Math.max(wa.x, Math.min(wa.x + wa.width - w, rightEdge - w));
+      const nextY = Math.max(wa.y, Math.min(wa.y + wa.height - h, bottomEdge - h));
+      win.setBounds({ x: nextX, y: nextY, width: w, height: h });
+    } else if (win.setContentSize) {
+      win.setContentSize(w, h);
+    } else {
+      win.setSize?.(w, h);
+    }
+    if (clipboardWindow && win === clipboardWindow) {
+      saveClipboardWindowSize(w, h);
+    }
   });
   ipcMain?.handle('omnicapture:open-main-window', (_e, payload: unknown) => {
     void openMainWindow(payload);
@@ -1233,6 +1996,10 @@ export async function startElectronShell(explicitUrl = process.env.APP_URL): Pro
 
   app.on('before-quit', () => {
     isQuitting = true;
+    shutdownAutoPasteHelper();
+    inputMonitor.stop();
+    stopCursorPolling();
+    closeEffectsOverlay();
     clipboardDaemon?.stop();
     if (sysAudioRecorder.isRecording()) {
       void sysAudioRecorder.stop(true).catch(() => {});

@@ -12,17 +12,17 @@ export type SettingsSectionId =
 
 function SettingRow({ label, description, control }: { label: string; description: string; control: React.ReactNode }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-6 py-4 border-b border-[var(--color-border-subtle)] last:border-b-0">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-8 py-5 border-b border-[var(--color-border-subtle)] last:border-b-0">
       <div className="min-w-0 flex-1">
         <p className="text-[14px] font-medium text-[var(--color-text-primary)]">{label}</p>
-        <p className="mt-0.5 text-[13px] leading-relaxed text-[var(--color-text-secondary)]">{description}</p>
+        <p className="mt-1 text-[13px] leading-relaxed text-[var(--color-text-secondary)]">{description}</p>
       </div>
       <div className="shrink-0">{control}</div>
     </div>
   );
 }
 
-const controlClass = 'h-9 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-3 text-[13px] text-[var(--color-text-primary)] shadow-[var(--shadow-surface-sm)] focus:ring-2 focus:ring-[var(--color-primary)]/25 focus:outline-none';
+const controlClass = 'h-9.5 rounded-[11px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)]/85 px-3 text-[13px] text-[var(--color-text-primary)] focus:bg-[var(--color-bg-canvas)] focus:ring-2 focus:ring-[var(--color-primary)]/30 focus:outline-none';
 const selectClass = `${controlClass} w-48`;
 
 export function SettingsCoreSections({
@@ -177,7 +177,7 @@ export function SettingsCoreSections({
               label="Auto-Zoom shortcut"
               description="Press once to zoom in following the cursor, press again to zoom out."
               control={
-                <div className="w-56">
+                <div className="w-full sm:w-[340px] lg:w-[360px]">
                   <ShortcutRecorderInput
                     label="Toggle Auto-Zoom"
                     value={settings.recording.autoZoomKey}
@@ -200,7 +200,7 @@ export function SettingsCoreSections({
           label="Live drawing shortcut"
           description="Cycle Pen, Arrow, and Off while recording without interrupting typing."
           control={
-            <div className="w-full sm:w-[304px]">
+            <div className="w-full sm:w-[340px] lg:w-[360px]">
               <ShortcutRecorderInput
                 label="Live Draw (Pen / Arrow)"
                 hideLabel
@@ -217,7 +217,7 @@ export function SettingsCoreSections({
           label="Spotlight shortcut"
           description="Separate key to toggle cursor Spotlight on or off during recording."
           control={
-            <div className="w-full sm:w-[304px]">
+            <div className="w-full sm:w-[340px] lg:w-[360px]">
               <ShortcutRecorderInput
                 label="Toggle Spotlight"
                 hideLabel
@@ -234,7 +234,7 @@ export function SettingsCoreSections({
           label="Chapter marker shortcut"
           description="Drop a named chapter marker on the timeline while recording."
           control={
-            <div className="w-full sm:w-[304px]">
+            <div className="w-full sm:w-[340px] lg:w-[360px]">
               <ShortcutRecorderInput
                 label="Drop Chapter Marker"
                 hideLabel
@@ -306,7 +306,7 @@ export function SettingsCoreSections({
             label={hotkeyMeta[key].label}
             description={hotkeyMeta[key].desc}
             control={
-              <div className="w-full sm:w-[304px]">
+              <div className="w-full sm:w-[340px] lg:w-[360px]">
                 <ShortcutRecorderInput
                   label={hotkeyMeta[key].label}
                   hideLabel
@@ -326,7 +326,7 @@ export function SettingsCoreSections({
             label="Live Draw (Pen / Arrow)"
             description="Separate from Spotlight so one key never does two jobs."
             control={
-              <div className="w-full sm:w-[304px]">
+              <div className="w-full sm:w-[340px] lg:w-[360px]">
                 <ShortcutRecorderInput
                   label="Live Draw (Pen / Arrow)"
                   hideLabel
@@ -342,7 +342,7 @@ export function SettingsCoreSections({
             label="Spotlight Toggle"
             description="Dedicated shortcut to toggle Spotlight focus beam while recording."
             control={
-              <div className="w-full sm:w-[304px]">
+              <div className="w-full sm:w-[340px] lg:w-[360px]">
                 <ShortcutRecorderInput
                   label="Spotlight Toggle"
                   hideLabel

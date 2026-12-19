@@ -28,7 +28,7 @@ export function FloatingPinWindow({
     <div
       style={{ left: pos.x, top: pos.y, opacity }}
       data-testid="floating-pin-window"
-      className="fixed z-40 w-80 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-strong)] bg-[var(--color-bg-surface)] shadow-[var(--shadow-surface-lg)]"
+      className="modal-enter fixed z-40 w-80 overflow-hidden rounded-[18px] bg-gradient-to-b from-[#1f2430]/96 to-[#131720]/96 text-zinc-100 ring-1 ring-white/[0.12] shadow-[0_24px_56px_-14px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-2xl"
     >
       <div
         onPointerDown={(e) => {
@@ -41,10 +41,10 @@ export function FloatingPinWindow({
         }}
         onPointerUp={() => setDragOrigin(null)}
         onPointerCancel={() => setDragOrigin(null)}
-        className="flex cursor-grab items-center justify-between border-b border-[var(--color-border-subtle)] bg-[var(--color-bg-subtle)] px-2.5 py-1.5 text-xs active:cursor-grabbing"
+        className="flex cursor-grab items-center justify-between border-b border-white/[0.08] bg-white/[0.04] px-3.5 py-2 text-xs active:cursor-grabbing"
       >
-        <div className="flex items-center gap-1.5 truncate font-medium text-[var(--color-text-primary)]">
-          <GripHorizontal className="h-3.5 w-3.5 text-[var(--color-text-muted)] shrink-0" />
+        <div className="flex items-center gap-1.5 truncate font-medium text-zinc-100">
+          <GripHorizontal className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
           <span className="truncate">{pinned.title}</span>
         </div>
         <div className="flex items-center gap-1 shrink-0">
@@ -52,7 +52,7 @@ export function FloatingPinWindow({
             type="button"
             onClick={() => onCopy(pinned.dataUrl)}
             aria-label="Copy pinned image"
-            className="rounded p-1 text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-muted)]"
+            className="rounded-full p-1 text-zinc-300 transition-colors hover:bg-white/[0.12] hover:text-white"
           >
             <Copy className="h-3.5 w-3.5" />
           </button>
@@ -60,35 +60,38 @@ export function FloatingPinWindow({
             type="button"
             onClick={onClose}
             aria-label="Unpin floating screenshot"
-            className="rounded p-1 text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-muted)]"
+            className="rounded-full p-1 text-zinc-300 transition-colors hover:bg-rose-500/20 hover:text-rose-200"
           >
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>
-      <div className="bg-[var(--color-bg-canvas)] p-2">
+      <div className="bg-black/40 p-2.5">
         <img
           src={pinned.dataUrl}
           alt={pinned.title}
           referrerPolicy="no-referrer"
-          className="max-h-56 w-full rounded-[var(--radius-sm)] object-contain"
+          className="max-h-56 w-full rounded-[10px] object-contain"
         />
       </div>
-      <div className="flex items-center justify-between border-t border-[var(--color-border-subtle)] px-2.5 py-1.5 text-[11px] text-[var(--color-text-muted)]">
+      <div className="flex items-center justify-between gap-2 border-t border-white/[0.08] bg-white/[0.03] px-3.5 py-2 text-[11px] text-zinc-400">
         <span className="inline-flex items-center gap-1">
           <PinOff className="h-3 w-3" />
           Opacity
         </span>
-        <input
-          type="range"
-          min={0.35}
-          max={1}
-          step={0.05}
-          value={opacity}
-          aria-label="Floating pin opacity"
-          onChange={(e) => setOpacity(Number(e.target.value))}
-          className="w-28 accent-[var(--color-primary)]"
-        />
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-[10px] tabular-nums">{Math.round(opacity * 100)}%</span>
+          <input
+            type="range"
+            min={0.35}
+            max={1}
+            step={0.05}
+            value={opacity}
+            aria-label="Floating pin opacity"
+            onChange={(e) => setOpacity(Number(e.target.value))}
+            className="h-1 w-24 cursor-pointer accent-[var(--color-primary)]"
+          />
+        </div>
       </div>
     </div>
   );

@@ -26,13 +26,13 @@
   --color-accent-subtle: rgba(13, 148, 136, 0.09);
   --color-accent-border: rgba(13, 148, 136, 0.24);
 
-  /* Elevation surface ladder (light) */
-  --color-bg-canvas: #f5f7fb;
-  --color-bg-sidebar: #eef1f6;
-  --color-bg-subtle: #ebeff5;
+  /* Elevation surface ladder (light) — crisp paper-on-desk separation */
+  --color-bg-canvas: #f2f4f8;
+  --color-bg-sidebar: #e9edf4;
+  --color-bg-subtle: #edf0f6;
   --color-bg-surface: #ffffff;
   --color-bg-elevated: #ffffff;
-  --color-bg-muted: #e2e6ee;
+  --color-bg-muted: #dfe4ee;
 
   /* Ink hierarchy */
   --color-text-primary: #0d1321;
@@ -146,25 +146,25 @@
   --color-accent-subtle: rgba(20, 184, 166, 0.14);
   --color-accent-border: rgba(45, 212, 191, 0.28);
 
-  /* Elevation surface ladder (obsidian-graphite) */
-  --color-bg-canvas: #090b0f;
-  --color-bg-sidebar: #0c0f15;
-  --color-bg-subtle: #151922;
-  --color-bg-surface: #11141b;
-  --color-bg-elevated: #171b24;
-  --color-bg-muted: #202632;
+  /* Elevation surface ladder (dark) — clear figure-ground separation like Linear/Raycast */
+  --color-bg-canvas: #0b0e14;
+  --color-bg-sidebar: #0e1219;
+  --color-bg-subtle: #1f2633;
+  --color-bg-surface: #151a23;
+  --color-bg-elevated: #1b222e;
+  --color-bg-muted: #283142;
 
   /* Ink hierarchy */
-  --color-text-primary: #f2f5fa;
-  --color-text-secondary: #9ca7ba;
-  --color-text-muted: #707b90;
-  --color-text-disabled: #495264;
-  --color-text-inverse: #090b0f;
+  --color-text-primary: #f3f6fb;
+  --color-text-secondary: #a7b3c6;
+  --color-text-muted: #78859b;
+  --color-text-disabled: #4d576b;
+  --color-text-inverse: #0b0e14;
 
   /* Hairline specular borders */
-  --color-border-subtle: rgba(255, 255, 255, 0.068);
-  --color-border-default: rgba(255, 255, 255, 0.11);
-  --color-border-strong: rgba(255, 255, 255, 0.19);
+  --color-border-subtle: rgba(255, 255, 255, 0.085);
+  --color-border-default: rgba(255, 255, 255, 0.13);
+  --color-border-strong: rgba(255, 255, 255, 0.22);
   --color-focus-ring: #60a5fa;
 
   /* Semantic */
@@ -194,8 +194,8 @@
 
   /* Overlays & glass */
   --surface-overlay: rgba(0, 0, 0, 0.72);
-  --glass-surface: rgba(9, 11, 15, 0.8);
-  --border-alpha: rgba(255, 255, 255, 0.068);
+  --glass-surface: rgba(11, 14, 20, 0.84);
+  --border-alpha: rgba(255, 255, 255, 0.085);
   --scrollbar-thumb: rgba(255, 255, 255, 0.14);
   --scrollbar-thumb-hover: rgba(255, 255, 255, 0.26);
 

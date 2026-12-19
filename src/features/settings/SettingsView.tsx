@@ -162,7 +162,7 @@ export const SettingsView = React.memo(function SettingsView({
           </nav>
         </aside>
 
-        <div className="lg:col-span-9 rounded-[var(--radius-xl)] bg-[var(--color-bg-surface)] px-7 py-6 sm:px-9 sm:py-7 ring-1 ring-[var(--color-border-subtle)] shadow-[var(--shadow-surface-sm)]">
+        <div className="lg:col-span-9 rounded-[20px] bg-[var(--color-bg-surface)] px-7 py-7 sm:px-10 sm:py-8 ring-1 ring-[var(--color-border-subtle)] shadow-[var(--shadow-surface-md)]">
           {section === 'diagnostics' ? (
             <SettingsDiagnosticsTab
               diagnostics={diagnostics}

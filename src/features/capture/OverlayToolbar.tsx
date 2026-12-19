@@ -149,8 +149,8 @@ export const OverlayToolbar = React.memo(function OverlayToolbar(props: OverlayT
         expandUpward ? 'flex-col-reverse' : 'flex-col overlay-toolbar-enter'
       }`}
     >
-      {/* Primary frosted glass studio action dock */}
-      <div className="flex flex-wrap items-center gap-1 rounded-[14px] border border-slate-900/12 dark:border-white/15 bg-white/[0.98] dark:bg-zinc-900/[0.97] px-2 py-1.5 shadow-[0_16px_40px_-10px_rgba(15,23,42,0.32)]">
+      {/* Primary sculpted obsidian/porcelain glass studio action dock */}
+      <div className="flex flex-wrap items-center gap-1 rounded-[18px] bg-gradient-to-b from-white/[0.98] to-slate-50/[0.98] dark:from-[#1f2430]/96 dark:to-[#11141b]/96 px-2.5 py-1.5 ring-1 ring-slate-900/12 dark:ring-white/[0.12] shadow-[0_22px_52px_-12px_rgba(15,23,42,0.42),inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[0_22px_52px_-12px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.16)] backdrop-blur-2xl">
         {/* Selection / Move */}
         <button
           type="button"

@@ -11,6 +11,7 @@ import {
   DEFAULT_APP_SETTINGS,
   RecordingChapterSchema,
   RecordingCutSegmentSchema,
+  RecordingEffectSegmentSchema,
   RecordingModeSchema,
   RecordingQualitySchema,
   type RecordingItem,
@@ -352,6 +353,7 @@ export function createApiRouter(db: DatabaseSync, dataDir: string): express.Rout
     hasWebcam: z.boolean().default(false),
     cuts: z.array(RecordingCutSegmentSchema).default([]),
     chapters: z.array(RecordingChapterSchema).default([]),
+    effects: z.array(RecordingEffectSegmentSchema).default([]),
     tags: z.array(z.string()).default([]),
     deferOptimize: z.boolean().default(false),
   });
@@ -373,14 +375,14 @@ export function createApiRouter(db: DatabaseSync, dataDir: string): express.Rout
     db.prepare(`
       INSERT INTO recordings (
         id, title, mode, quality, file_path, width, height, duration_ms, file_size_bytes, mime_type,
-        has_mic_audio, has_system_audio, has_webcam, trim_start_ms, trim_end_ms, cuts_json, chapters_json,
+        has_mic_audio, has_system_audio, has_webcam, trim_start_ms, trim_end_ms, cuts_json, chapters_json, effects_json,
         is_favorite, is_trashed, tags_json, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, 0, 0, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, 0, 0, ?, ?, ?)
     `).run(
       id, input.title, input.mode, input.quality, relativePath, input.width, input.height,
       input.durationMs, sizeBytes, mimeType, input.hasMicAudio ? 1 : 0,
       input.hasSystemAudio ? 1 : 0, input.hasWebcam ? 1 : 0, input.durationMs,
-      JSON.stringify(input.cuts), JSON.stringify(input.chapters), JSON.stringify(input.tags), now, now,
+      JSON.stringify(input.cuts), JSON.stringify(input.chapters), JSON.stringify(input.effects), JSON.stringify(input.tags), now, now,
     );
 
     const chapterText = input.chapters.map((c) => `${c.title} ${c.note}`).join(' ');
@@ -518,13 +520,14 @@ export function createApiRouter(db: DatabaseSync, dataDir: string): express.Rout
     const trimEndMs = typeof body.trimEndMs === 'number' ? body.trimEndMs : Number(existing.trim_end_ms);
     const cutsJson = Array.isArray(body.cuts) ? JSON.stringify(body.cuts) : String(existing.cuts_json || '[]');
     const chaptersJson = Array.isArray(body.chapters) ? JSON.stringify(body.chapters) : String(existing.chapters_json || '[]');
+    const effectsJson = Array.isArray(body.effects) ? JSON.stringify(body.effects) : String(existing.effects_json || '[]');
     const tags = Array.isArray(body.tags) ? body.tags : (JSON.parse(String(existing.tags_json || '[]')) as string[]);
     const now = new Date().toISOString();
 
     db.prepare(`
-      UPDATE recordings SET title = ?, is_favorite = ?, is_trashed = ?, trim_start_ms = ?, trim_end_ms = ?, cuts_json = ?, chapters_json = ?, tags_json = ?, updated_at = ?
+      UPDATE recordings SET title = ?, is_favorite = ?, is_trashed = ?, trim_start_ms = ?, trim_end_ms = ?, cuts_json = ?, chapters_json = ?, effects_json = ?, tags_json = ?, updated_at = ?
       WHERE id = ?
-    `).run(title, isFavorite ? 1 : 0, isTrashed ? 1 : 0, trimStartMs, trimEndMs, cutsJson, chaptersJson, JSON.stringify(tags), now, id);
+    `).run(title, isFavorite ? 1 : 0, isTrashed ? 1 : 0, trimStartMs, trimEndMs, cutsJson, chaptersJson, effectsJson, JSON.stringify(tags), now, id);
 
     if (!isTrashed) {
       const chaptersList = JSON.parse(chaptersJson) as Array<{ title?: string; note?: string }>;

@@ -280,6 +280,14 @@ function runMigrations(db: DatabaseSync): void {
     db.prepare('INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)').run(6, new Date().toISOString());
   }
 
+  if (currentVersion < 7) {
+    const recCols = new Set((db.prepare('PRAGMA table_info(recordings)').all() as Array<{ name: string }>).map((c) => c.name));
+    if (!recCols.has('effects_json')) {
+      db.exec("ALTER TABLE recordings ADD COLUMN effects_json TEXT NOT NULL DEFAULT '[]';");
+    }
+    db.prepare('INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)').run(7, new Date().toISOString());
+  }
+
   // Always ensure lightweight performance index exists (idempotent, instant)
   db.exec('CREATE INDEX IF NOT EXISTS idx_clipboard_expires_at ON clipboard_items(expires_at) WHERE expires_at IS NOT NULL;');
 }

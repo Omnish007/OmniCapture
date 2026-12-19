@@ -16,6 +16,13 @@ import { RecordingEffectsBar } from './RecordingEffectsBar';
 import { RecordingToggleHud, type RecordingToggleFeedback } from './RecordingToggleHud';
 import { renderRecordingStageFrame } from './recordingPreview';
 import {
+  INITIAL_KEYSTROKE_STATE,
+  KEYSTROKE_FADE_MS,
+  isSensitiveFieldMeta,
+  stepKeystrokeOverlayState,
+  type KeystrokeOverlayState,
+} from './keystrokeFormatter';
+import {
   buildRecordingAudioMix,
   createCroppedVideoStream,
   loadRecorderCodecPreference,
@@ -66,7 +73,11 @@ export const ScreenRecordingStudio = React.memo(function ScreenRecordingStudio({
   onSaveRecordingBlob?: (blob: Blob, meta: RecordingUploadPayload) => Promise<RecordingItem>;
   onUpdateRecording: (id: string, patch: Partial<RecordingItem>) => Promise<void>;
   onDeleteRecording: (id: string) => Promise<void>;
-  onExportMp4: (id: string, codec?: 'h264' | 'hevc') => Promise<{ downloadUrl: string; filename: string; segmentsExported?: number }>;
+  onExportMp4: (
+    id: string,
+    codec?: 'h264' | 'hevc',
+    options?: { speed?: number; skipSilence?: boolean },
+  ) => Promise<{ downloadUrl: string; filename: string; segmentsExported?: number; silenceTrimmedSegments?: number; effectsApplied?: number; speed?: number }>;
   onExtractStillFrame: (payload: { title: string; dataUrl: string; width: number; height: number }) => Promise<void>;
   onNotify: (msg: string) => void;
   onOpenSettings?: () => void;
@@ -81,7 +92,8 @@ export const ScreenRecordingStudio = React.memo(function ScreenRecordingStudio({
   const [webcamCorner, setWebcamCorner] = useState(settings.recording.webcamCorner);
   const [clickHighlights, setClickHighlights] = useState(settings.recording.showClickHighlights);
   const [showKeystrokes, setShowKeystrokes] = useState(settings.recording.showKeystrokes);
-  const [lastKeyBadge, setLastKeyBadge] = useState<string | null>(null);
+  const [keystrokeState, setKeystrokeState] = useState<KeystrokeOverlayState>(INITIAL_KEYSTROKE_STATE);
+  const keystrokeTimerRef = useRef<number | null>(null);
 
   const [autoZoomActive, setAutoZoomActive] = useState(false);
   const [liveDrawTool, setLiveDrawTool] = useState<LiveDrawTool>('off');
@@ -135,7 +147,7 @@ export const ScreenRecordingStudio = React.memo(function ScreenRecordingStudio({
   liveChaptersRef.current = liveChapters;
   const stagePropsRef = useRef({
     mode, quality, status, frameRate: settings.recording.frameRate,
-    clickHighlights, showKeystrokes, lastKeyBadge, showWebcam, webcamCorner,
+    clickHighlights, showKeystrokes, keystrokeState, showWebcam, webcamCorner,
     webcamShape: settings.recording.webcamShape, mirrorWebcam: settings.recording.mirrorWebcam,
     autoZoomEnabled: settings.recording.autoZoomEnabled, autoZoomLevel: settings.recording.autoZoomLevel,
     autoZoomKey: settings.recording.autoZoomKey, liveDrawKey: settings.recording.liveDrawKey,
@@ -143,7 +155,7 @@ export const ScreenRecordingStudio = React.memo(function ScreenRecordingStudio({
   });
   stagePropsRef.current = {
     mode, quality, status, frameRate: settings.recording.frameRate,
-    clickHighlights, showKeystrokes, lastKeyBadge, showWebcam, webcamCorner,
+    clickHighlights, showKeystrokes, keystrokeState, showWebcam, webcamCorner,
     webcamShape: settings.recording.webcamShape, mirrorWebcam: settings.recording.mirrorWebcam,
     autoZoomEnabled: settings.recording.autoZoomEnabled, autoZoomLevel: settings.recording.autoZoomLevel,
     autoZoomKey: settings.recording.autoZoomKey, liveDrawKey: settings.recording.liveDrawKey,
@@ -197,6 +209,27 @@ export const ScreenRecordingStudio = React.memo(function ScreenRecordingStudio({
     onNotify(`Chapter dropped at ${formatDurationMs(timeMs)}.`);
   }, [status, onNotify, emitToggleFeedback, settings.recording.chapterMarkerKey]);
 
+  const syncRemoteEffects = useCallback((next: LiveDrawTool) => {
+    liveDrawToolRef.current = next;
+    setLiveDrawTool(next);
+    if (status === 'recording' || status === 'paused') {
+      void window.omniDesktop?.setEffectsMode?.(next);
+    }
+  }, [status]);
+
+  useEffect(() => {
+    void window.omniDesktop?.setEffectsPrefs?.({
+      ripplesEnabled: clickHighlights,
+      keysEnabled: showKeystrokes,
+    });
+  }, [clickHighlights, showKeystrokes]);
+
+  useEffect(() => {
+    if (status === 'idle' || status === 'finalizing') {
+      void window.omniDesktop?.setEffectsMode?.('off');
+    }
+  }, [status]);
+
   useEffect(() => {
     onRecordingStateChange?.({ status, elapsedMs: elapsedSec * 1000 });
     void window.omniDesktop?.setRecordingState?.({ status, elapsedMs: elapsedSec * 1000 });
@@ -234,9 +267,32 @@ export const ScreenRecordingStudio = React.memo(function ScreenRecordingStudio({
         discardRef.current = true;
         chunksRef.current = [];
         rec.stop();
+      } else if (cmd.id === 'recording-toggle-zoom') {
+        toggleAutoZoom();
+      } else if (cmd.id === 'recording-toggle-draw') {
+        const isDraw = liveDrawToolRef.current !== 'off' && liveDrawToolRef.current !== 'spotlight';
+        const next: LiveDrawTool = isDraw ? 'off' : 'pen';
+        syncRemoteEffects(next);
+        announceDrawTool(next);
+      } else if (cmd.id === 'recording-toggle-spotlight') {
+        const next: LiveDrawTool = liveDrawToolRef.current === 'spotlight' ? 'off' : 'spotlight';
+        syncRemoteEffects(next);
+        emitToggleFeedback({
+          feature: next === 'spotlight' ? 'spotlight' : 'draw_off',
+          label: 'Spotlight',
+          stateLabel: next === 'spotlight' ? 'ON' : 'OFF',
+          active: next === 'spotlight',
+          shortcut: settings.recording.spotlightKey,
+        });
+      } else if (cmd.id === 'recording-add-chapter') {
+        addLiveChapter();
+      } else if (cmd.id === 'effects-mode' && cmd.mode) {
+        const next = cmd.mode as LiveDrawTool;
+        liveDrawToolRef.current = next;
+        setLiveDrawTool(next);
       }
     });
-  }, []);
+  }, [addLiveChapter, announceDrawTool, emitToggleFeedback, settings.recording.spotlightKey, syncRemoteEffects, toggleAutoZoom]);
 
   useEffect(() => {
     return () => {
@@ -252,6 +308,7 @@ export const ScreenRecordingStudio = React.memo(function ScreenRecordingStudio({
         sysAudioActiveRef.current = false;
         void window.omniDesktop?.stopSystemAudioCapture?.(true);
       }
+      void window.omniDesktop?.setEffectsMode?.('off');
       void window.omniDesktop?.setRecordingState?.({ status: 'idle', elapsedMs: 0 });
     };
   }, []);
@@ -279,8 +336,7 @@ export const ScreenRecordingStudio = React.memo(function ScreenRecordingStudio({
       if (canFire(spotlightCombo) && matchesShortcut(e, spotlightCombo)) {
         e.preventDefault();
         const next: LiveDrawTool = liveDrawToolRef.current === 'spotlight' ? 'off' : 'spotlight';
-        liveDrawToolRef.current = next;
-        setLiveDrawTool(next);
+        syncRemoteEffects(next);
         emitToggleFeedback({
           feature: next === 'spotlight' ? 'spotlight' : 'draw_off',
           label: 'Spotlight',
@@ -292,10 +348,9 @@ export const ScreenRecordingStudio = React.memo(function ScreenRecordingStudio({
       }
       if (canFire(drawCombo) && matchesShortcut(e, drawCombo)) {
         e.preventDefault();
-        const prev = liveDrawToolRef.current;
-        const next: LiveDrawTool = prev === 'pen' ? 'arrow' : prev === 'arrow' ? 'off' : 'pen';
-        liveDrawToolRef.current = next;
-        setLiveDrawTool(next);
+        const isDraw = liveDrawToolRef.current !== 'off' && liveDrawToolRef.current !== 'spotlight';
+        const next: LiveDrawTool = isDraw ? 'off' : 'pen';
+        syncRemoteEffects(next);
         announceDrawTool(next);
         return;
       }
@@ -306,18 +361,40 @@ export const ScreenRecordingStudio = React.memo(function ScreenRecordingStudio({
       }
 
       if (!showKeystrokes) {
-        setLastKeyBadge(null);
+        setKeystrokeState(INITIAL_KEYSTROKE_STATE);
         return;
       }
-      if (settings.recording.suppressSensitiveKeys && (target as HTMLInputElement | null)?.type === 'password') {
-        setLastKeyBadge('••• (suppressed)');
-        return;
-      }
-      const parts = [e.ctrlKey ? 'Ctrl' : '', e.shiftKey ? 'Shift' : '', e.altKey ? 'Alt' : '', e.key === ' ' ? 'Space' : e.key].filter(Boolean);
-      setLastKeyBadge(parts.join('+'));
+      const fieldMeta = target as (HTMLInputElement | null);
+      const isSensitiveField = settings.recording.suppressSensitiveKeys && isSensitiveFieldMeta(fieldMeta);
+      setKeystrokeState((prev) =>
+        stepKeystrokeOverlayState(
+          prev,
+          {
+            key: e.key,
+            code: e.code,
+            ctrlKey: e.ctrlKey,
+            altKey: e.altKey,
+            shiftKey: e.shiftKey,
+            metaKey: e.metaKey,
+          },
+          Date.now(),
+          { isSensitiveField },
+        ),
+      );
+      if (keystrokeTimerRef.current !== null) window.clearTimeout(keystrokeTimerRef.current);
+      keystrokeTimerRef.current = window.setTimeout(() => {
+        keystrokeTimerRef.current = null;
+        setKeystrokeState(INITIAL_KEYSTROKE_STATE);
+      }, KEYSTROKE_FADE_MS + 40);
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      if (keystrokeTimerRef.current !== null) {
+        window.clearTimeout(keystrokeTimerRef.current);
+        keystrokeTimerRef.current = null;
+      }
+    };
   }, [showKeystrokes, status, settings.recording, addLiveChapter, toggleAutoZoom, announceDrawTool, emitToggleFeedback]);
 
   useEffect(() => {
@@ -372,7 +449,8 @@ export const ScreenRecordingStudio = React.memo(function ScreenRecordingStudio({
       );
       renderRecordingStageFrame({
         canvas, tick, mode: p.mode, quality: p.quality, status: p.status, frameRate: p.frameRate,
-        clickHighlights: p.clickHighlights, showKeystrokes: p.showKeystrokes, lastKeyBadge: p.lastKeyBadge,
+        clickHighlights: p.clickHighlights, showKeystrokes: p.showKeystrokes, lastKeyBadge: null,
+        keystrokeState: p.keystrokeState,
         showWebcam: p.showWebcam, webcamCorner: p.webcamCorner,
         webcamShape: p.webcamShape, mirrorWebcam: p.mirrorWebcam,
         zoomState: zoomRef.current,
@@ -415,7 +493,7 @@ export const ScreenRecordingStudio = React.memo(function ScreenRecordingStudio({
     };
     rafId = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(rafId);
-  }, [mode, quality, status, autoZoomActive, liveDrawTool, showWebcam, webcamCorner, clickHighlights, showKeystrokes, settings.recording.frameRate]);
+  }, [mode, quality, status, autoZoomActive, liveDrawTool, showWebcam, webcamCorner, clickHighlights, showKeystrokes, keystrokeState, settings.recording.frameRate]);
 
   // Dedicated elapsed-seconds timer so keystrokes or effect toggles never cause timer drift
   useEffect(() => {
@@ -793,7 +871,7 @@ export const ScreenRecordingStudio = React.memo(function ScreenRecordingStudio({
               Capture live display
             </label>
           </div>
-          <div className="overflow-hidden rounded-[var(--radius-xl)] bg-slate-950 shadow-[var(--shadow-surface-md)]">
+          <div className="overflow-hidden rounded-[20px] bg-slate-950 ring-1 ring-[var(--color-border-subtle)] shadow-[var(--shadow-surface-md)]">
             <video ref={screenVideoRef} muted playsInline autoPlay className="sr-only" aria-hidden="true" />
             <canvas
               ref={previewCanvasRef}
@@ -824,7 +902,7 @@ export const ScreenRecordingStudio = React.memo(function ScreenRecordingStudio({
             liveChapters={liveChapters}
             onToggleAutoZoom={toggleAutoZoom}
             onSelectDrawTool={(next) => {
-              setLiveDrawTool(next);
+              syncRemoteEffects(next);
               announceDrawTool(next);
             }}
             onAddChapter={addLiveChapter}
@@ -835,10 +913,10 @@ export const ScreenRecordingStudio = React.memo(function ScreenRecordingStudio({
           />
         </div>
 
-        <aside className="lg:col-span-4 rounded-[var(--radius-xl)] bg-[var(--color-bg-surface)] p-5 ring-1 ring-[var(--color-border-subtle)] shadow-[var(--shadow-surface-sm)] space-y-5">
-          <div className="space-y-2.5">
-            <p className="text-[12px] font-semibold tracking-[0.02em] text-[var(--color-text-muted)]">Capture Source</p>
-            <div className="grid grid-cols-3 gap-1.5">
+        <aside className="lg:col-span-4 rounded-[20px] bg-[var(--color-bg-surface)] p-6 ring-1 ring-[var(--color-border-subtle)] shadow-[var(--shadow-surface-md)] space-y-6">
+          <div className="space-y-3">
+            <p className="text-[11.5px] font-semibold uppercase tracking-[0.05em] text-[var(--color-text-muted)]">Capture Source</p>
+            <div className="grid grid-cols-3 gap-2">
               {([
                 { id: 'screen', label: 'Screen', icon: Monitor },
                 { id: 'window', label: 'Window', icon: LayoutTemplate },
@@ -853,10 +931,10 @@ export const ScreenRecordingStudio = React.memo(function ScreenRecordingStudio({
                     key={id}
                     type="button"
                     onClick={() => setMode(id)}
-                    className={`flex flex-col items-center justify-center gap-1.5 rounded-[var(--radius-md)] px-2 py-2.5 text-[11.5px] font-medium transition-[background-color,color,box-shadow,border-color] duration-120 border ${
+                    className={`flex flex-col items-center justify-center gap-1.5 rounded-[12px] px-2 py-3 text-[11.5px] font-medium transition-[background-color,color,box-shadow,border-color] duration-120 border ${
                       active
-                        ? 'border-[var(--color-primary-border)] bg-[var(--color-primary-subtle)] text-[var(--color-primary-text)]'
-                        : 'border-transparent bg-[var(--color-bg-subtle)]/75 text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]'
+                        ? 'border-[var(--color-primary-border)] bg-[var(--color-primary-subtle)] text-[var(--color-primary-text)] shadow-xs'
+                        : 'border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)]/75 text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]'
                     }`}
                   >
                     <Icon className="h-4 w-4" />

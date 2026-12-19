@@ -13,7 +13,30 @@ export const DEFAULT_RECORDING_SHORTCUTS = {
   chapterMarker: 'Ctrl+Alt+M',
 } as const;
 
-const MODIFIER_KEYS = new Set(['Control', 'Shift', 'Alt', 'Meta', 'OS']);
+const MODIFIER_KEYS = new Set([
+  'Control',
+  'Control_L',
+  'Control_R',
+  'Shift',
+  'Shift_L',
+  'Shift_R',
+  'Alt',
+  'Alt_L',
+  'Alt_R',
+  'Meta',
+  'Meta_L',
+  'Meta_R',
+  'OS',
+  'AltGraph',
+  'ISO_Level3_Shift',
+  'Super',
+  'Super_L',
+  'Super_R',
+  'Hyper',
+  'CapsLock',
+  'NumLock',
+  'ScrollLock',
+]);
 
 function normalizeCodeKey(code: string): string | null {
   if (!code) return null;
@@ -44,6 +67,11 @@ function normalizeCodeKey(code: string): string | null {
 }
 
 function normalizeTextKey(key: string): string {
+  // Handle ASCII control characters (0x01–0x1A) emitted on some Linux X11/Wayland builds when Ctrl is held
+  if (key.length === 1) {
+    const code = key.charCodeAt(0);
+    if (code >= 1 && code <= 26) return String.fromCharCode(64 + code);
+  }
   const lower = key.toLowerCase();
   if (lower === ' ' || lower === 'spacebar' || lower === 'space') return 'Space';
   if (lower === 'arrowup' || lower === 'up') return 'Up';
@@ -51,14 +79,34 @@ function normalizeTextKey(key: string): string {
   if (lower === 'arrowleft' || lower === 'left') return 'Left';
   if (lower === 'arrowright' || lower === 'right') return 'Right';
   if (/^f([1-9]|1[0-2])$/.test(lower)) return lower.toUpperCase();
-  if (lower === 'ctrl' || lower === 'control') return 'Ctrl';
+  if (lower === 'ctrl' || lower === 'control' || lower === 'commandorcontrol') return 'Ctrl';
   if (lower === 'esc' || lower === 'escape') return 'Escape';
   if (key.length === 1) return key.toUpperCase();
   return key.charAt(0).toUpperCase() + key.slice(1);
 }
 
+export function normalizeAcceleratorToUi(accelerator: string): string {
+  return accelerator
+    .replace(/\bCommandOrControl\+/gi, 'Ctrl+')
+    .replace(/\bCmdOrCtrl\+/gi, 'Ctrl+')
+    .replace(/\bControl\+/gi, 'Ctrl+')
+    .replace(/\bOption\+/gi, 'Alt+')
+    .replace(/\bSuper\+/gi, 'Meta+');
+}
+
 export function isShortcutModifierOnly(e: Pick<KeyboardEvent, 'key'>): boolean {
   return MODIFIER_KEYS.has(e.key);
+}
+
+export function getHeldModifiers(
+  e: Pick<KeyboardEvent, 'ctrlKey' | 'altKey' | 'shiftKey' | 'metaKey'>,
+): string[] {
+  const parts: string[] = [];
+  if (e.ctrlKey) parts.push('Ctrl');
+  if (e.altKey) parts.push('Alt');
+  if (e.shiftKey) parts.push('Shift');
+  if (e.metaKey) parts.push('Meta');
+  return parts;
 }
 
 export function formatShortcutFromEvent(
@@ -67,14 +115,12 @@ export function formatShortcutFromEvent(
   if (isShortcutModifierOnly(e)) return null;
   if (e.key === 'Escape') return null;
 
-  const baseKey = normalizeCodeKey(e.code) ?? normalizeTextKey(e.key);
+  const rawCode = normalizeCodeKey(e.code);
+  const rawText = e.key === 'Dead' || e.key === 'Unidentified' || e.key === 'Process' ? '' : normalizeTextKey(e.key);
+  const baseKey = rawCode ?? (rawText || null);
   if (!baseKey || MODIFIER_KEYS.has(baseKey)) return null;
 
-  const parts: string[] = [];
-  if (e.ctrlKey) parts.push('Ctrl');
-  if (e.altKey) parts.push('Alt');
-  if (e.shiftKey) parts.push('Shift');
-  if (e.metaKey) parts.push('Meta');
+  const parts = getHeldModifiers(e);
   parts.push(baseKey);
   return parts.join('+');
 }

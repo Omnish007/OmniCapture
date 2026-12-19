@@ -172,20 +172,20 @@ export const WorkflowsView = React.memo(function WorkflowsView({
             {workflows.map((wf) => (
               <div
                 key={wf.id}
-                className={`rounded-[var(--radius-xl)] bg-[var(--color-bg-surface)] p-6 shadow-[var(--shadow-surface-sm)] space-y-4 transition-shadow hover:shadow-[var(--shadow-surface-md)] ${
+                className={`group rounded-[20px] bg-[var(--color-bg-surface)] p-7 shadow-[var(--shadow-surface-md)] space-y-5 transition-shadow ${
                   editingId === wf.id ? 'ring-2 ring-[var(--color-primary)]/50' : 'ring-1 ring-[var(--color-border-subtle)]'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-3.5 min-w-0 flex-1">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-primary-subtle)] text-[var(--color-primary-text)]">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-primary-subtle)] text-[var(--color-primary-text)] ring-1 ring-[var(--color-primary-border)]">
                       <Workflow className="h-[18px] w-[18px]" />
                     </div>
                     <div className="min-w-0">
                       <h3 className="font-[var(--font-display)] text-[16px] font-semibold text-[var(--color-text-primary)] truncate">
                         {wf.name}
                       </h3>
-                      <p className="mt-0.5 text-[13px] text-[var(--color-text-secondary)]">{wf.description}</p>
+                      <p className="mt-1 text-[13px] leading-relaxed text-[var(--color-text-secondary)]">{wf.description}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
@@ -194,29 +194,31 @@ export const WorkflowsView = React.memo(function WorkflowsView({
                       onCheckedChange={(next) => void onToggleWorkflow(wf.id, next)}
                       label={`Enable workflow ${wf.name}`}
                     />
-                    <button type="button" title="Edit workflow" aria-label={`Edit ${wf.name}`} onClick={() => loadForEdit(wf)} className="rounded-[var(--radius-sm)] p-1.5 text-[var(--color-text-muted)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]">
-                      <Edit3 className="h-3.5 w-3.5" />
-                    </button>
-                    <button type="button" title="Duplicate workflow" aria-label={`Duplicate ${wf.name}`} onClick={() => void onDuplicateWorkflow(wf.id)} className="rounded-[var(--radius-sm)] p-1.5 text-[var(--color-text-muted)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]">
-                      <Copy className="h-3.5 w-3.5" />
-                    </button>
-                    {confirmDeleteId === wf.id ? (
-                      <button
-                        type="button"
-                        aria-label={`Confirm delete ${wf.name}`}
-                        onClick={() => {
-                          setConfirmDeleteId(null);
-                          void onDeleteWorkflow(wf.id);
-                        }}
-                        className="whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--color-error-subtle)] px-2 py-1 text-[11px] font-semibold text-[var(--color-error-text)] hover:opacity-90"
-                      >
-                        Confirm?
+                    <div className="flex items-center gap-0.5 opacity-60 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                      <button type="button" title="Edit workflow" aria-label={`Edit ${wf.name}`} onClick={() => loadForEdit(wf)} className="rounded-[var(--radius-sm)] p-1.5 text-[var(--color-text-muted)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]">
+                        <Edit3 className="h-3.5 w-3.5" />
                       </button>
-                    ) : (
-                      <button type="button" title="Delete workflow" aria-label={`Delete ${wf.name}`} onClick={() => setConfirmDeleteId(wf.id)} className="rounded-[var(--radius-sm)] p-1.5 text-[var(--color-text-muted)] hover:bg-[var(--color-error-subtle)] hover:text-[var(--color-error-text)]">
-                        <Trash2 className="h-3.5 w-3.5" />
+                      <button type="button" title="Duplicate workflow" aria-label={`Duplicate ${wf.name}`} onClick={() => void onDuplicateWorkflow(wf.id)} className="rounded-[var(--radius-sm)] p-1.5 text-[var(--color-text-muted)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]">
+                        <Copy className="h-3.5 w-3.5" />
                       </button>
-                    )}
+                      {confirmDeleteId === wf.id ? (
+                        <button
+                          type="button"
+                          aria-label={`Confirm delete ${wf.name}`}
+                          onClick={() => {
+                            setConfirmDeleteId(null);
+                            void onDeleteWorkflow(wf.id);
+                          }}
+                          className="whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--color-error-subtle)] px-2 py-1 text-[11px] font-semibold text-[var(--color-error-text)] hover:opacity-90"
+                        >
+                          Confirm?
+                        </button>
+                      ) : (
+                        <button type="button" title="Delete workflow" aria-label={`Delete ${wf.name}`} onClick={() => setConfirmDeleteId(wf.id)} className="rounded-[var(--radius-sm)] p-1.5 text-[var(--color-text-muted)] hover:bg-[var(--color-error-subtle)] hover:text-[var(--color-error-text)]">
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
                     <Button variant="secondary" size="sm" className="whitespace-nowrap" onClick={() => void onRunWorkflow(wf.id)}>
                       <Play className="h-3.5 w-3.5" />
                       Run
@@ -273,17 +275,17 @@ export const WorkflowsView = React.memo(function WorkflowsView({
             {workflowRuns.length === 0 ? (
               <p className="text-[14px] text-[var(--color-text-muted)]">Run any workflow above to record its activity here.</p>
             ) : (
-              <div className="divide-y divide-[var(--color-border-subtle)] border-t border-[var(--color-border-subtle)]">
+              <div className="space-y-1.5 rounded-[20px] bg-[var(--color-bg-surface)] p-2.5 ring-1 ring-[var(--color-border-subtle)] shadow-[var(--shadow-surface-md)]">
                 {workflowRuns.slice(0, 8).map((run) => (
-                  <div key={run.id} className="flex items-start justify-between gap-4 py-3.5">
+                  <div key={run.id} className="flex items-start justify-between gap-4 rounded-[13px] px-4 py-3.5 transition-colors hover:bg-[var(--color-bg-subtle)]/60">
                     <div className="min-w-0">
-                      <p className="flex items-center gap-2 text-[14px] font-medium text-[var(--color-text-primary)]">
+                      <p className="flex items-center gap-2 text-[13.5px] font-medium text-[var(--color-text-primary)]">
                         <CheckCircle2 className="h-4 w-4 text-[var(--color-success)] shrink-0" />
                         <span>{run.workflowName || run.workflowId}</span>
                       </p>
-                      <p className="mt-0.5 pl-6 text-[13px] text-[var(--color-text-secondary)]">{run.summary}</p>
+                      <p className="mt-1 pl-6 text-[12.5px] text-[var(--color-text-secondary)]">{run.summary}</p>
                     </div>
-                    <span className="font-mono text-[12px] tabular-nums text-[var(--color-text-muted)] shrink-0">
+                    <span className="font-mono text-[11.5px] tabular-nums text-[var(--color-text-muted)] shrink-0">
                       {new Date(run.createdAt).toLocaleTimeString()}
                     </span>
                   </div>
@@ -296,7 +298,7 @@ export const WorkflowsView = React.memo(function WorkflowsView({
         {/* Visual Conditional Rule Builder */}
         <form
           onSubmit={(e) => void handleSubmit(e)}
-          className="lg:col-span-5 lg:sticky lg:top-20 space-y-5 rounded-[var(--radius-xl)] bg-[var(--color-bg-surface)] p-6 ring-1 ring-[var(--color-border-subtle)] shadow-[var(--shadow-surface-sm)]"
+          className="lg:col-span-5 lg:sticky lg:top-20 space-y-6 rounded-[20px] bg-[var(--color-bg-surface)] p-7 ring-1 ring-[var(--color-border-subtle)] shadow-[var(--shadow-surface-md)]"
           data-testid="workflow-builder-form"
         >
           <div className="flex items-center justify-between">
@@ -312,14 +314,14 @@ export const WorkflowsView = React.memo(function WorkflowsView({
           </div>
 
           <label className="block space-y-1.5">
-            <span className="text-[13px] font-medium text-[var(--color-text-secondary)]">Name</span>
-            <input type="text" required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Receipt Auto-Sort" className="h-10 w-full rounded-[var(--radius-md)] bg-[var(--color-bg-subtle)] px-3.5 text-[14px]" />
+            <span className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">Name</span>
+            <input type="text" required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Receipt Auto-Sort" className="h-10 w-full rounded-[11px] bg-[var(--color-bg-canvas)]/80 px-3.5 text-[13.5px] ring-1 ring-[var(--color-border-subtle)] focus:bg-[var(--color-bg-canvas)] focus:ring-2 focus:ring-[var(--color-primary)]/30 focus:outline-none" />
           </label>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3.5">
             <label className="block space-y-1.5">
-              <span className="text-[13px] font-medium text-[var(--color-text-secondary)]">Trigger</span>
-              <select value={triggerMode} onChange={(e) => setTriggerMode(e.target.value as CaptureMode)} className="h-10 w-full rounded-[var(--radius-md)] bg-[var(--color-bg-subtle)] px-3 text-[13px]">
+              <span className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">Trigger</span>
+              <select value={triggerMode} onChange={(e) => setTriggerMode(e.target.value as CaptureMode)} className="h-10 w-full rounded-[11px] bg-[var(--color-bg-canvas)]/80 px-3 text-[13px] ring-1 ring-[var(--color-border-subtle)]">
                 <option value="region">Region</option>
                 <option value="window">Window</option>
                 <option value="monitor">Monitor</option>
@@ -328,22 +330,22 @@ export const WorkflowsView = React.memo(function WorkflowsView({
               </select>
             </label>
             <label className="block space-y-1.5">
-              <span className="text-[13px] font-medium text-[var(--color-text-secondary)]">Default Tag</span>
-              <input type="text" value={defaultTag} onChange={(e) => setDefaultTag(e.target.value)} className="h-10 w-full rounded-[var(--radius-md)] bg-[var(--color-bg-subtle)] px-3.5 text-[13px]" />
+              <span className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">Default Tag</span>
+              <input type="text" value={defaultTag} onChange={(e) => setDefaultTag(e.target.value)} className="h-10 w-full rounded-[11px] bg-[var(--color-bg-canvas)]/80 px-3.5 text-[13px] ring-1 ring-[var(--color-border-subtle)] focus:bg-[var(--color-bg-canvas)] focus:ring-2 focus:ring-[var(--color-primary)]/30 focus:outline-none" />
             </label>
           </div>
 
           {/* Conditions */}
           <div className="space-y-2.5 pt-1">
             <div className="flex items-center justify-between">
-              <p className="text-[13px] font-medium text-[var(--color-text-secondary)]">Conditions (Optional)</p>
+              <p className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">Conditions (Optional)</p>
               <Button variant="ghost" size="sm" type="button" onClick={addCondition} data-testid="add-condition-btn">
                 <Plus className="h-3.5 w-3.5" />
                 Add Rule
               </Button>
             </div>
             {conditions.map((cond) => (
-              <div key={cond.id} className="flex flex-wrap items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-bg-subtle)]/75 p-2">
+              <div key={cond.id} className="flex flex-wrap items-center gap-1.5 rounded-[12px] bg-[var(--color-bg-canvas)]/75 p-2.5 ring-1 ring-[var(--color-border-subtle)]">
                 <select value={cond.field} onChange={(e) => updateCondition(cond.id, { field: e.target.value as WorkflowCondition['field'] })} className="h-8 rounded-[6px] bg-[var(--color-bg-surface)] px-2 text-[12px]">
                   <option value="ocrText">OCR Text</option>
                   <option value="sourceApp">Source App</option>
@@ -372,7 +374,7 @@ export const WorkflowsView = React.memo(function WorkflowsView({
           {/* Step Selection + Ordering */}
           <div className="space-y-2.5 pt-1">
             <p className="text-[13px] font-medium text-[var(--color-text-secondary)]">Steps & Execution Order</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {(Object.keys(ACTION_LABELS) as WorkflowActionType[]).map((action) => {
                 const active = selectedActions.includes(action);
                 return (
@@ -380,10 +382,10 @@ export const WorkflowsView = React.memo(function WorkflowsView({
                     key={action}
                     type="button"
                     onClick={() => toggleAction(action)}
-                    className={`flex items-center gap-2 rounded-[var(--radius-sm)] px-2.5 py-2 text-left text-[12px] font-medium transition-colors duration-100 ${
+                    className={`flex items-center gap-2 rounded-[10px] px-3 py-2.5 text-left text-[12px] font-medium transition-colors duration-100 ${
                       active
                         ? 'bg-[var(--color-primary-subtle)] text-[var(--color-primary-text)] ring-1 ring-[var(--color-primary-border)]'
-                        : 'bg-[var(--color-bg-subtle)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+                        : 'bg-[var(--color-bg-canvas)]/75 text-[var(--color-text-secondary)] ring-1 ring-[var(--color-border-subtle)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]'
                     }`}
                   >
                     <span className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] text-[10px] ${active ? 'bg-[var(--color-primary)] text-white' : 'bg-[var(--color-bg-surface)] text-[var(--color-text-muted)] ring-1 ring-[var(--color-border-default)]'}`}>
@@ -398,7 +400,7 @@ export const WorkflowsView = React.memo(function WorkflowsView({
             {selectedActions.length > 0 && (
               <div className="space-y-1.5 pt-1">
                 {selectedActions.map((act, idx) => (
-                  <div key={act} className="flex items-center justify-between gap-2 rounded-[var(--radius-md)] bg-[var(--color-bg-subtle)]/70 px-3 py-2 text-[13px]">
+                  <div key={act} className="flex items-center justify-between gap-2 rounded-[11px] bg-[var(--color-bg-canvas)]/75 px-3.5 py-2.5 text-[13px] ring-1 ring-[var(--color-border-subtle)]">
                     <span className="truncate font-medium text-[var(--color-text-primary)]">
                       <span className="mr-2 font-mono text-[11px] text-[var(--color-text-muted)]">{idx + 1}.</span>
                       {ACTION_LABELS[act]}
@@ -415,7 +417,7 @@ export const WorkflowsView = React.memo(function WorkflowsView({
             {selectedActions.includes('route_collection') && collections.length > 0 && (
               <label className="block space-y-1.5 pt-1">
                 <span className="text-[12px] font-medium text-[var(--color-text-secondary)]">Target Collection</span>
-                <select value={targetCollectionId ?? ''} onChange={(e) => setTargetCollectionId(e.target.value || null)} className="h-9 w-full rounded-[var(--radius-md)] bg-[var(--color-bg-subtle)] px-3 text-[13px]">
+                <select value={targetCollectionId ?? ''} onChange={(e) => setTargetCollectionId(e.target.value || null)} className="h-9.5 w-full rounded-[11px] bg-[var(--color-bg-canvas)]/80 px-3 text-[13px] ring-1 ring-[var(--color-border-subtle)]">
                   <option value="">Choose collection…</option>
                   {collections.map((col) => <option key={col.id} value={col.id}>{col.name}</option>)}
                 </select>

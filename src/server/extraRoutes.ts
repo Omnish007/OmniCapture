@@ -4,7 +4,7 @@ import crypto from 'crypto';
 import express, { type Request, type Response } from 'express';
 import { z } from 'zod';
 import type { DatabaseSync } from 'node:sqlite';
-import { AppSettingsSchema, type RecordingCutSegment } from '../shared/contracts';
+import { AppSettingsSchema, type RecordingCutSegment, type RecordingEffectSegment } from '../shared/contracts';
 import { detectSensitiveClipboardContent } from '../shared/domainLogic';
 import { computeKeptSegments } from '../shared/smartFeatures';
 import { deleteFtsEntry, rebuildFtsIndex, runIntegrityCheck, upsertFtsEntry } from './db';
@@ -302,8 +302,24 @@ export function createExtraRouter(
         ? computeKeptSegments(trimStartMs, trimEndMs || durationMs, cuts, durationMs)
         : undefined;
 
-      const reqCodec = (req.body as { codec?: string } | undefined)?.codec === 'hevc' ? 'hevc' : 'h264';
-      const result = await transcodeToMp4(inputAbs, outAbs, trimStartSec, trimEndSec, keptSegments, reqCodec);
+      let effects: RecordingEffectSegment[] = [];
+      try {
+        effects = JSON.parse(String(existing.effects_json || '[]')) as RecordingEffectSegment[];
+      } catch {
+        effects = [];
+      }
+
+      const body = (req.body as { codec?: string; speed?: number; skipSilence?: boolean } | undefined) ?? {};
+      const reqCodec = body.codec === 'hevc' ? 'hevc' : 'h264';
+      const rawSpeed = Number(body.speed ?? 1);
+      const speed = Number.isFinite(rawSpeed) ? Math.max(0.5, Math.min(4, rawSpeed)) : 1;
+      const skipSilence = Boolean(body.skipSilence);
+      const result = await transcodeToMp4(inputAbs, outAbs, trimStartSec, trimEndSec, keptSegments, reqCodec, {
+        speed,
+        skipSilence,
+        durationMs,
+        effects,
+      });
       if (!result.ok) {
         res.status(500).json({ error: 'TRANSCODE_FAILED', message: result.error });
         return;
@@ -314,6 +330,9 @@ export function createExtraRouter(
         filename: `${req.params.id}.mp4`,
         sizeBytes: result.sizeBytes,
         segmentsExported: keptSegments ? keptSegments.length : 1,
+        silenceTrimmedSegments: result.silenceTrimmedSegments ?? 0,
+        effectsApplied: result.effectsApplied ?? 0,
+        speed,
         codec: reqCodec,
       });
     } catch (err) {

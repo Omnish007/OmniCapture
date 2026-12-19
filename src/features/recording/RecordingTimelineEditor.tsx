@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { BookmarkPlus, Check, Copy, Flag, RotateCcw, Scissors, Trash2 } from 'lucide-react';
-import type { RecordingChapter, RecordingCutSegment, RecordingItem } from '../../shared/contracts';
+import { BookmarkPlus, Check, Copy, Crosshair, Flag, Focus, RotateCcw, Scissors, Trash2, Undo2, ZoomIn } from 'lucide-react';
+import type { RecordingChapter, RecordingCutSegment, RecordingEffectSegment, RecordingItem } from '../../shared/contracts';
 import { formatDurationMs } from '../../shared/domainLogic';
 import {
   computeKeptSegments,
@@ -13,6 +13,12 @@ export function RecordingTimelineEditor({
   recording,
   currentTimeMs,
   videoDurationMs,
+  selectedEffectId = null,
+  canUndoEffects = false,
+  onSelectEffect,
+  onStartPickEffect,
+  onCommitEffects,
+  onUndoEffects,
   onSeek,
   onSavePatch,
   onNotify,
@@ -20,16 +26,25 @@ export function RecordingTimelineEditor({
   recording: RecordingItem;
   currentTimeMs: number;
   videoDurationMs: number;
+  selectedEffectId?: string | null;
+  canUndoEffects?: boolean;
+  onSelectEffect?: (id: string | null) => void;
+  onStartPickEffect?: (kind: 'zoom' | 'spotlight', opts?: { editId?: string; atMs?: number }) => void;
+  onCommitEffects?: (next: RecordingEffectSegment[]) => Promise<void>;
+  onUndoEffects?: () => Promise<void>;
   onSeek: (timeMs: number) => void;
   onSavePatch: (patch: Partial<RecordingItem>) => Promise<void>;
   onNotify: (msg: string) => void;
 }) {
   const durationMs = Math.max(1000, videoDurationMs || recording.durationMs || 1000);
   const trackRef = useRef<HTMLDivElement | null>(null);
+  const fxTrackRef = useRef<HTMLDivElement | null>(null);
   const [draggingHandle, setDraggingHandle] = useState<'start' | 'end' | 'playhead' | null>(null);
+  const [draggingFx, setDraggingFx] = useState<{ id: string; edge: 'start' | 'end' } | null>(null);
   const [trimStartMs, setTrimStartMs] = useState(recording.trimStartMs || 0);
   const [trimEndMs, setTrimEndMs] = useState(recording.trimEndMs || durationMs);
   const [cuts, setCuts] = useState<RecordingCutSegment[]>(recording.cuts ?? []);
+  const [effects, setEffects] = useState<RecordingEffectSegment[]>(recording.effects ?? []);
   const [cutInMs, setCutInMs] = useState<number | null>(null);
   const [chapters, setChapters] = useState<RecordingChapter[]>(recording.chapters ?? []);
   const [newChapterTitle, setNewChapterTitle] = useState('');
@@ -40,9 +55,56 @@ export function RecordingTimelineEditor({
     setTrimStartMs(Math.min(recording.trimStartMs || 0, safeDur));
     setTrimEndMs(recording.trimEndMs && recording.trimEndMs > 0 ? Math.min(recording.trimEndMs, safeDur) : safeDur);
     setCuts(recording.cuts ?? []);
+    setEffects(recording.effects ?? []);
     setChapters(recording.chapters ?? []);
     setCutInMs(null);
-  }, [recording.id, recording.trimStartMs, recording.trimEndMs, recording.cuts, recording.chapters, recording.durationMs, videoDurationMs]);
+  }, [recording.id, recording.trimStartMs, recording.trimEndMs, recording.cuts, recording.effects, recording.chapters, recording.durationMs, videoDurationMs]);
+
+  const selectedFx = effects.find((e) => e.id === selectedEffectId) ?? null;
+
+  const fxClientXToMs = (clientX: number) => {
+    const rect = fxTrackRef.current?.getBoundingClientRect();
+    if (!rect || rect.width <= 0) return 0;
+    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    return Math.round(ratio * durationMs);
+  };
+
+  const handleFxPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!draggingFx) return;
+    const ms = fxClientXToMs(e.clientX);
+    setEffects((prev) =>
+      prev.map((fx) => {
+        if (fx.id !== draggingFx.id) return fx;
+        if (draggingFx.edge === 'start') {
+          return { ...fx, startMs: Math.max(0, Math.min(ms, fx.endMs - 400)) };
+        }
+        return { ...fx, endMs: Math.min(durationMs, Math.max(ms, fx.startMs + 400)) };
+      }),
+    );
+  };
+
+  const commitFxDrag = async () => {
+    if (!draggingFx) return;
+    setDraggingFx(null);
+    if (onCommitEffects) await onCommitEffects(effects);
+    else await onSavePatch({ effects });
+  };
+
+  const updateFx = async (id: string, patch: Partial<RecordingEffectSegment>) => {
+    const next = effects.map((f) => (f.id === id ? { ...f, ...patch } : f));
+    setEffects(next);
+    if (onCommitEffects) await onCommitEffects(next);
+    else await onSavePatch({ effects: next });
+  };
+
+  const deleteFx = async (id: string) => {
+    const next = effects.filter((f) => f.id !== id);
+    setEffects(next);
+    onSelectEffect?.(null);
+    if (onCommitEffects) await onCommitEffects(next);
+    else await onSavePatch({ effects: next });
+    onNotify('Removed timeline effect.');
+  };
 
   const keptSegments = useMemo(
     () => computeKeptSegments(trimStartMs, trimEndMs, cuts, durationMs),
@@ -143,7 +205,7 @@ export function RecordingTimelineEditor({
   const pct = (ms: number) => `${Math.max(0, Math.min(100, (ms / durationMs) * 100))}%`;
 
   return (
-    <div className="space-y-5 border-t border-[var(--color-border-subtle)] pt-5">
+    <div className="space-y-6 border-t border-[var(--color-border-subtle)] pt-6">
       {/* Visual Timeline Scrubber + Multi-Cut Segments */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
@@ -176,7 +238,7 @@ export function RecordingTimelineEditor({
           onClick={(e) => {
             if (e.target === trackRef.current) onSeek(clientXToMs(e.clientX));
           }}
-          className="relative h-12 select-none rounded-[var(--radius-md)] bg-[var(--color-bg-subtle)] cursor-pointer overflow-visible"
+          className="relative h-12 select-none rounded-[12px] bg-[var(--color-bg-canvas)]/85 ring-1 ring-inset ring-[var(--color-border-subtle)] cursor-pointer overflow-visible"
           data-testid="recording-timeline-track"
         >
           {/* Active trim region */}
@@ -277,6 +339,179 @@ export function RecordingTimelineEditor({
         )}
       </div>
 
+      {/* Post-Recording Zoom & Spotlight Track */}
+      {onStartPickEffect && (
+        <div className="space-y-2.5 border-t border-[var(--color-border-subtle)] pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
+            <div className="flex items-center gap-2 font-medium text-[var(--color-text-secondary)]">
+              <ZoomIn className="h-3.5 w-3.5 text-sky-500" />
+              <span>Zoom &amp; Spotlight</span>
+              <span className="font-mono text-[11px] tabular-nums text-[var(--color-text-muted)]">
+                ({effects.length})
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              {canUndoEffects && onUndoEffects && (
+                <Button variant="ghost" size="sm" onClick={() => void onUndoEffects()}>
+                  <Undo2 className="h-3.5 w-3.5" />
+                  Undo
+                </Button>
+              )}
+              <Button variant="secondary" size="sm" onClick={() => onStartPickEffect('zoom')}>
+                <ZoomIn className="h-3.5 w-3.5 text-sky-500" />
+                + Zoom
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => onStartPickEffect('spotlight')}>
+                <Focus className="h-3.5 w-3.5 text-amber-500" />
+                + Spotlight
+              </Button>
+            </div>
+          </div>
+
+          <div
+            ref={fxTrackRef}
+            onPointerMove={handleFxPointerMove}
+            onPointerUp={() => void commitFxDrag()}
+            onPointerLeave={() => void commitFxDrag()}
+            onClick={(e) => {
+              if (e.target === fxTrackRef.current) {
+                onSelectEffect?.(null);
+                onSeek(fxClientXToMs(e.clientX));
+              }
+            }}
+            data-testid="effects-timeline-track"
+            className="relative h-10 select-none rounded-[12px] bg-[var(--color-bg-canvas)]/85 cursor-pointer ring-1 ring-inset ring-[var(--color-border-subtle)]"
+          >
+            {effects.length === 0 && (
+              <p className="pointer-events-none flex h-full items-center justify-center text-[11px] text-[var(--color-text-muted)]">
+                Scrub or click a bookmark marker, then click + Zoom or + Spotlight
+              </p>
+            )}
+            {effects.map((fx) => {
+              const isZoom = fx.kind === 'zoom';
+              const isSelected = fx.id === selectedEffectId;
+              return (
+                <div
+                  key={fx.id}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSelectEffect?.(fx.id);
+                    onSeek(Math.round((fx.startMs + fx.endMs) / 2));
+                  }}
+                  style={{
+                    left: pct(fx.startMs),
+                    width: `max(24px, calc(${pct(fx.endMs)} - ${pct(fx.startMs)}))`,
+                  }}
+                  title={`${isZoom ? `Zoom ${fx.scale.toFixed(1)}×` : 'Spotlight'} · ${formatDurationMs(fx.startMs)}–${formatDurationMs(fx.endMs)}`}
+                  className={`absolute top-1 bottom-1 flex items-center justify-center overflow-hidden rounded-[6px] text-[10.5px] font-semibold transition-shadow ${
+                    isZoom
+                      ? 'bg-sky-500/20 text-sky-600 dark:text-sky-300 ring-1 ring-sky-500/50'
+                      : 'bg-amber-500/20 text-amber-700 dark:text-amber-300 ring-1 ring-amber-500/50'
+                  } ${isSelected ? 'ring-2 shadow-sm' : ''}`}
+                >
+                  <div
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      onSelectEffect?.(fx.id);
+                      setDraggingFx({ id: fx.id, edge: 'start' });
+                    }}
+                    className="absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-current/25"
+                  />
+                  <span className="pointer-events-none truncate px-2 font-mono">
+                    {isZoom ? `${fx.scale.toFixed(1)}×` : 'Spot'}
+                  </span>
+                  <div
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      onSelectEffect?.(fx.id);
+                      setDraggingFx({ id: fx.id, edge: 'end' });
+                    }}
+                    className="absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-current/25"
+                  />
+                </div>
+              );
+            })}
+
+            {/* Synced playhead */}
+            <div
+              style={{ left: pct(currentTimeMs) }}
+              className="pointer-events-none absolute -top-0.5 -bottom-0.5 w-0.5 -translate-x-1/2 bg-[var(--color-text-primary)]/50"
+            />
+          </div>
+
+          {selectedFx && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] bg-[var(--color-bg-subtle)]/55 px-3 py-2 text-[11.5px] ring-1 ring-[var(--color-border-subtle)]">
+              <div className="flex items-center gap-2">
+                <span className="font-mono font-semibold text-[var(--color-text-primary)]">
+                  {selectedFx.kind === 'zoom' ? 'Zoom' : 'Spotlight'} {formatDurationMs(selectedFx.startMs)}–{formatDurationMs(selectedFx.endMs)}
+                </span>
+                {selectedFx.kind === 'zoom' ? (
+                  <div className="inline-flex items-center gap-0.5 rounded-[7px] bg-[var(--color-bg-canvas)] p-0.5 ring-1 ring-[var(--color-border-subtle)]">
+                    {[1.4, 1.7, 2.0].map((lvl) => (
+                      <button
+                        key={lvl}
+                        type="button"
+                        onClick={() => void updateFx(selectedFx.id, { scale: lvl })}
+                        className={`rounded-[5px] px-2 py-0.5 font-mono text-[10.5px] font-semibold transition-colors ${
+                          Math.abs(selectedFx.scale - lvl) < 0.08
+                            ? 'bg-sky-500 text-white'
+                            : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
+                        }`}
+                      >
+                        {lvl.toFixed(1)}×
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="inline-flex items-center gap-0.5 rounded-[7px] bg-[var(--color-bg-canvas)] p-0.5 ring-1 ring-[var(--color-border-subtle)]">
+                    {([
+                      [0.14, 'S'],
+                      [0.2, 'M'],
+                      [0.28, 'L'],
+                    ] as Array<[number, string]>).map(([r, lbl]) => (
+                      <button
+                        key={lbl}
+                        type="button"
+                        onClick={() => void updateFx(selectedFx.id, { radius: r })}
+                        className={`rounded-[5px] px-2 py-0.5 font-mono text-[10.5px] font-semibold transition-colors ${
+                          Math.abs(selectedFx.radius - r) < 0.03
+                            ? 'bg-amber-500 text-zinc-950'
+                            : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
+                        }`}
+                      >
+                        {lbl}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onStartPickEffect(selectedFx.kind, { editId: selectedFx.id })}
+                >
+                  <Crosshair className="h-3.5 w-3.5" />
+                  Repick
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => void deleteFx(selectedFx.id)}
+                  aria-label="Delete effect"
+                  className="inline-flex h-8.5 items-center gap-1 rounded-[var(--radius-md)] px-2.5 text-[12px] font-medium text-[var(--color-error-text)] hover:bg-[var(--color-error-subtle)]"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Delete
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Interactive Chapter Markers & Clickable Notes */}
       <div className="space-y-3 border-t border-[var(--color-border-subtle)] pt-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -298,7 +533,7 @@ export function RecordingTimelineEditor({
             onChange={(e) => setNewChapterTitle(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') void handleAddChapter(); }}
             placeholder={`Add chapter at ${formatDurationMs(currentTimeMs)}…`}
-            className="h-9 flex-1 rounded-[var(--radius-md)] bg-[var(--color-bg-subtle)] px-3 text-[13px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)]"
+            className="h-9.5 flex-1 rounded-[11px] bg-[var(--color-bg-canvas)]/80 px-3.5 text-[13px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] ring-1 ring-[var(--color-border-subtle)] focus:bg-[var(--color-bg-canvas)] focus:ring-[var(--color-primary-border)] focus:outline-none"
           />
           <Button variant="secondary" size="sm" onClick={() => void handleAddChapter()} data-testid="add-chapter-btn">
             <BookmarkPlus className="h-3.5 w-3.5" />
@@ -334,6 +569,20 @@ export function RecordingTimelineEditor({
                     className="w-full bg-transparent text-[12px] text-[var(--color-text-muted)] placeholder:text-[var(--color-text-disabled)] focus:outline-none focus:bg-[var(--color-bg-subtle)] focus:px-1.5 rounded"
                   />
                 </div>
+                {onStartPickEffect && (
+                  <button
+                    type="button"
+                    title={`Add Zoom at ${formatDurationMs(ch.timeMs)}`}
+                    aria-label={`Zoom at chapter ${ch.title}`}
+                    onClick={() => {
+                      onSeek(ch.timeMs);
+                      onStartPickEffect('zoom', { atMs: ch.timeMs });
+                    }}
+                    className="mt-0.5 rounded-[6px] p-1 text-[var(--color-text-muted)] hover:bg-sky-500/15 hover:text-sky-500"
+                  >
+                    <ZoomIn className="h-3.5 w-3.5" />
+                  </button>
+                )}
                 <button
                   type="button"
                   aria-label={`Delete chapter ${ch.title}`}

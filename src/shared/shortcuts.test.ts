@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import {
   DEFAULT_RECORDING_SHORTCUTS,
   formatShortcutFromEvent,
+  getHeldModifiers,
   isBareSingleKeyShortcut,
   matchesShortcut,
+  normalizeAcceleratorToUi,
   normalizeLegacyRecordingKey,
   parseShortcut,
   splitShortcutParts,
@@ -21,9 +23,15 @@ test('parseShortcut and matchesShortcut handle Alt+Z and cross-layout e.code', (
 
 test('formatShortcutFromEvent ignores modifier-only presses and formats combos cleanly', () => {
   assert.equal(formatShortcutFromEvent({ ctrlKey: false, altKey: true, shiftKey: false, metaKey: false, key: 'Alt', code: 'AltLeft' }), null);
+  assert.equal(formatShortcutFromEvent({ ctrlKey: true, altKey: true, shiftKey: false, metaKey: false, key: 'AltGraph', code: 'AltRight' }), null);
+  assert.equal(formatShortcutFromEvent({ ctrlKey: false, altKey: false, shiftKey: false, metaKey: false, key: 'CapsLock', code: 'CapsLock' }), null);
   assert.equal(formatShortcutFromEvent({ ctrlKey: false, altKey: true, shiftKey: false, metaKey: false, key: 'z', code: 'KeyZ' }), 'Alt+Z');
+  assert.equal(formatShortcutFromEvent({ ctrlKey: true, altKey: true, shiftKey: false, metaKey: false, key: 'Dead', code: 'KeyA' }), 'Ctrl+Alt+A');
+  assert.equal(formatShortcutFromEvent({ ctrlKey: true, altKey: false, shiftKey: false, metaKey: false, key: '\x01', code: '' }), 'Ctrl+A');
   assert.equal(formatShortcutFromEvent({ ctrlKey: true, altKey: false, shiftKey: true, metaKey: false, key: 'D', code: 'KeyD' }), 'Ctrl+Shift+D');
   assert.equal(formatShortcutFromEvent({ ctrlKey: false, altKey: false, shiftKey: false, metaKey: false, key: 'F8', code: 'F8' }), 'F8');
+  assert.deepEqual(getHeldModifiers({ ctrlKey: true, altKey: true, shiftKey: false, metaKey: false }), ['Ctrl', 'Alt']);
+  assert.equal(normalizeAcceleratorToUi('CommandOrControl+Alt+X'), 'Ctrl+Alt+X');
 });
 
 test('isBareSingleKeyShortcut flags plain keys while allowing modifiers and function keys', () => {

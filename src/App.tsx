@@ -31,6 +31,7 @@ const StandaloneCaptureApp = lazy(() => import('./features/desktop/StandaloneOve
 const StandaloneRecorderApp = lazy(() => import('./features/desktop/StandaloneOverlays').then((m) => ({ default: m.StandaloneRecorderApp })));
 const StandalonePinApp = lazy(() => import('./features/desktop/StandaloneOverlays').then((m) => ({ default: m.StandalonePinApp })));
 const StandaloneClipboardApp = lazy(() => import('./features/desktop/StandaloneOverlays').then((m) => ({ default: m.StandaloneClipboardApp })));
+const StandaloneEffectsOverlay = lazy(() => import('./features/recording/StandaloneEffectsOverlay').then((m) => ({ default: m.StandaloneEffectsOverlay })));
 
 const ViewFallback = () => (
   <div className="space-y-6 py-2">
@@ -69,6 +70,13 @@ export default function App() {
       </Suspense>
     );
   }
+  if (windowRole === 'effects') {
+    return (
+      <Suspense fallback={null}>
+        <StandaloneEffectsOverlay />
+      </Suspense>
+    );
+  }
   return <WorkspaceApp />;
 }
 
@@ -96,6 +104,8 @@ function WorkspaceApp() {
   const [ocrModal, setOcrModal] = useState<OcrModalState | null>(null);
   const [activeToolSettings, setActiveToolSettings] = useState<ToolSettingsKind | null>(null);
   const [recordingState, setRecordingState] = useState<{ status: string; elapsedMs: number }>({ status: 'idle', elapsedMs: 0 });
+  const [recorderHidden, setRecorderHidden] = useState(false);
+  const [micMuted, setMicMuted] = useState(false);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -144,6 +154,41 @@ function WorkspaceApp() {
     setFloatingRecorderMode(mode);
   }, []);
 
+  const openQuickClipboard = useCallback(() => {
+    if (window.omniDesktop?.openClipboardWindow) {
+      void window.omniDesktop.openClipboardWindow();
+      return;
+    }
+    setShowClipboardPopover((v) => !v);
+  }, []);
+
+  // Keep Electron global OS shortcuts synchronized with user settings
+  useEffect(() => {
+    if (!window.omniDesktop?.registerGlobalHotkeys) return;
+    const toAccel = (combo: string) => combo.replace(/\bCtrl\+/gi, 'CommandOrControl+');
+    void window.omniDesktop.registerGlobalHotkeys({
+      'capture-region': toAccel(settings.hotkeys.captureRegion),
+      'capture-fullscreen': toAccel(settings.hotkeys.captureFullscreen),
+      'capture-last': toAccel(settings.hotkeys.captureLastRegion),
+      'open-recorder': toAccel(settings.hotkeys.startRecording),
+      'clipboard-popover': toAccel(settings.hotkeys.clipboardPopover),
+      'recording-toggle-zoom': toAccel(settings.recording.autoZoomKey),
+      'recording-toggle-draw': toAccel(settings.recording.liveDrawKey),
+      'recording-toggle-spotlight': toAccel(settings.recording.spotlightKey),
+      'recording-add-chapter': toAccel(settings.recording.chapterMarkerKey),
+    });
+  }, [
+    settings.hotkeys.captureRegion,
+    settings.hotkeys.captureFullscreen,
+    settings.hotkeys.captureLastRegion,
+    settings.hotkeys.startRecording,
+    settings.hotkeys.clipboardPopover,
+    settings.recording.autoZoomKey,
+    settings.recording.liveDrawKey,
+    settings.recording.spotlightKey,
+    settings.recording.chapterMarkerKey,
+  ]);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented || captureOverlayMode || editorCapture || showStitcher) return;
@@ -163,13 +208,13 @@ function WorkspaceApp() {
       if (canFire(hk.captureRegion) && matchesShortcut(e, hk.captureRegion)) { e.preventDefault(); void startCaptureFlow('region'); }
       else if (canFire(hk.captureFullscreen) && matchesShortcut(e, hk.captureFullscreen)) { e.preventDefault(); void startCaptureFlow('fullscreen'); }
       else if (canFire(hk.captureLastRegion) && matchesShortcut(e, hk.captureLastRegion)) { e.preventDefault(); void startCaptureFlow('last_region'); }
-      else if (canFire(hk.clipboardPopover) && matchesShortcut(e, hk.clipboardPopover)) { e.preventDefault(); setShowClipboardPopover((v) => !v); }
+      else if (canFire(hk.clipboardPopover) && matchesShortcut(e, hk.clipboardPopover)) { e.preventDefault(); openQuickClipboard(); }
       else if (canFire(hk.quickLauncher) && matchesShortcut(e, hk.quickLauncher)) { e.preventDefault(); setShowQuickLauncher((v) => !v); }
       else if (canFire(hk.startRecording) && matchesShortcut(e, hk.startRecording)) { e.preventDefault(); openQuickRecorder('screen'); }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [captureOverlayMode, editorCapture, showStitcher, settings.hotkeys, startCaptureFlow, openQuickRecorder]);
+  }, [captureOverlayMode, editorCapture, showStitcher, settings.hotkeys, startCaptureFlow, openQuickRecorder, openQuickClipboard]);
 
   // Receive global shortcuts, tray IPC commands, and cross-window Studio actions from Electron main process
   useEffect(() => {
@@ -179,8 +224,13 @@ function WorkspaceApp() {
       else if (cmd.id === 'capture-fullscreen') void startCaptureFlow('fullscreen');
       else if (cmd.id === 'capture-last') void startCaptureFlow('last_region');
       else if (cmd.id === 'open-recorder') openQuickRecorder('screen');
-      else if (cmd.id === 'clipboard-popover') setShowClipboardPopover((v) => !v);
+      else if (cmd.id === 'clipboard-popover') openQuickClipboard();
       else if (cmd.id === 'clipboard-updated') void refreshClipboard();
+      else if (cmd.id === 'recorder-visibility' && typeof cmd.hidden === 'boolean') setRecorderHidden(cmd.hidden);
+      else if (cmd.id === 'mic-muted' && typeof cmd.muted === 'boolean') setMicMuted(cmd.muted);
+      else if (cmd.id === 'recording-state' && cmd.status) {
+        setRecordingState({ status: cmd.status, elapsedMs: Number(cmd.elapsedMs || 0) });
+      }
       else if (cmd.id === 'toast' && cmd.message) notify(cmd.message);
       else if (cmd.id === 'open-tab' && cmd.tab) {
         setActiveTab(cmd.tab as typeof activeTab);
@@ -229,7 +279,17 @@ function WorkspaceApp() {
     if (isInstantDismissAction && !settings.capture.openEditorAfterCapture) {
       setCaptureOverlayMode(null);
       if (payload.action === 'pin') {
-        setPinnedItem({ id: `pin-${Date.now()}`, title, dataUrl: payload.dataUrl, width: payload.width, height: payload.height });
+        if (window.omniDesktop?.openPinWindow) {
+          void window.omniDesktop.openPinWindow({
+            id: `pin-${Date.now()}`,
+            title,
+            dataUrl: payload.dataUrl,
+            width: payload.width,
+            height: payload.height,
+          });
+        } else {
+          setPinnedItem({ id: `pin-${Date.now()}`, title, dataUrl: payload.dataUrl, width: payload.width, height: payload.height });
+        }
         notify('Composed screenshot pinned as floating reference.');
       } else if (payload.action === 'copy') {
         notify('Copied to clipboard.');
@@ -438,7 +498,7 @@ function WorkspaceApp() {
     { id: 'cap-stitch', group: 'Capture', label: 'Scrolling / Multi-Segment Stitcher', run: () => setShowStitcher(true) },
     { id: 'rec-quick', group: 'Recording', label: 'Open Floating Quick Recorder', shortcut: settings.hotkeys.startRecording, run: () => openQuickRecorder('screen') },
     { id: 'rec-studio', group: 'Recording', label: 'Open Recording Studio', run: () => setActiveTab('recordings') },
-    { id: 'cb-pop', group: 'Clipboard', label: 'Open Quick Clipboard Popover', shortcut: settings.hotkeys.clipboardPopover, run: () => setShowClipboardPopover(true) },
+    { id: 'cb-pop', group: 'Clipboard', label: 'Open Quick Clipboard Popover', shortcut: settings.hotkeys.clipboardPopover, run: openQuickClipboard },
     { id: 'nav-ov', group: 'Navigate', label: 'Go to Overview', run: () => setActiveTab('overview') },
     { id: 'nav-cap', group: 'Navigate', label: 'Go to Captures Library', run: () => setActiveTab('captures') },
     { id: 'nav-cb', group: 'Navigate', label: 'Go to Clipboard Manager', run: () => setActiveTab('clipboard') },
@@ -446,7 +506,7 @@ function WorkspaceApp() {
     { id: 'nav-col', group: 'Library', label: 'Go to Collections', run: () => setActiveTab('collections') },
     { id: 'nav-wf', group: 'Workflows', label: 'Go to Workflows & Execution Log', run: () => setActiveTab('workflows') },
     { id: 'nav-set', group: 'System', label: 'Go to Settings & Diagnostics', run: () => setActiveTab('settings') },
-  ], [settings.hotkeys, startCaptureFlow, openQuickRecorder, setActiveTab]);
+  ], [settings.hotkeys, startCaptureFlow, openQuickRecorder, openQuickClipboard, setActiveTab]);
 
   return (
     <div className="studio-canvas-ambient flex min-h-screen bg-[var(--color-bg-canvas)] text-[var(--color-text-primary)]">
@@ -511,9 +571,9 @@ function WorkspaceApp() {
                   captures={captures} recordings={recordings} clipboard={clipboard}
                   onStartCapture={(mode) => void startCaptureFlow(mode)}
                   onOpenStitcher={() => setShowStitcher(true)}
-                  onOpenRecordingTab={() => setActiveTab('recordings')}
+                  onOpenRecordingTab={() => openQuickRecorder('screen')}
                   onOpenEditor={(cap) => setEditorCapture(cap)}
-                  onOpenClipboardPopover={() => setShowClipboardPopover(true)}
+                  onOpenClipboardPopover={openQuickClipboard}
                   onCopyCapture={(cap) => void handleCopyCaptureImage(cap)}
                   onCopyClipboard={(clip) => void handleCopyClipboardEntry(clip)}
                   onNavigate={(t) => setActiveTab(t)}
@@ -545,7 +605,7 @@ function WorkspaceApp() {
                   onSaveRecordingBlob={async (blob, meta) => { const saved = await api.uploadRecordingBlob(blob, meta); await refreshRecordings(); return saved; }}
                   onUpdateRecording={async (id, patch) => { await api.updateRecording(id, patch); await refreshRecordings(); }}
                   onDeleteRecording={async (id) => { await api.deleteRecording(id, false); await refreshRecordings(); notify('Moved recording to trash.'); }}
-                  onExportMp4={(id, codec) => api.exportRecordingMp4(id, codec)}
+                  onExportMp4={(id, codec, options) => api.exportRecordingMp4(id, codec, options)}
                   onExtractStillFrame={async (payload) => {
                     await api.createCapture({ title: payload.title, mode: 'region', dataUrl: payload.dataUrl, width: payload.width, height: payload.height, sourceApp: 'Screen Recording Studio', tags: ['video-frame'] });
                     await refreshCaptures();
@@ -577,9 +637,6 @@ function WorkspaceApp() {
                   onCreateSnippet={async (payload) => { await api.createSnippet(payload); await refreshSnippets(); }}
                   onDeleteSnippet={async (id) => { await api.deleteSnippet(id); await refreshSnippets(); }}
                   onOpenToolSettings={(tool) => setActiveToolSettings(tool)}
-                  onQuickOpenClipboard={() => setShowClipboardPopover(true)}
-                  onQuickStartCapture={() => void startCaptureFlow('region')}
-                  onQuickStartRecording={() => openQuickRecorder('screen')}
                   onNotify={notify}
                 />
               )}
@@ -712,9 +769,16 @@ function WorkspaceApp() {
       {showTopPanelMenu && (
         <UbuntuTopPanelPopover
           settings={settings} recentCaptures={captures} recordingState={recordingState}
+          recorderHidden={recorderHidden}
+          micMuted={micMuted}
+          onRecordingAction={(action) => {
+            if (action === 'show') void window.omniDesktop?.setRecorderHidden?.(false);
+            else if (action === 'hide') void window.omniDesktop?.setRecorderHidden?.(true, true);
+            else void window.omniDesktop?.sendRecordingAction?.(action);
+          }}
           onStartCapture={(mode) => void startCaptureFlow(mode)}
           onOpenRecording={(recMode) => openQuickRecorder(recMode)}
-          onOpenClipboardPopover={() => setShowClipboardPopover(true)}
+          onOpenClipboardPopover={openQuickClipboard}
           onToggleClipboardMonitoring={() => { const next = structuredClone(settings); next.clipboard.monitoringEnabled = !next.clipboard.monitoringEnabled; void handleSaveSettings(next); }}
           onOpenEditor={(cap) => setEditorCapture(cap)} onOpenSettings={() => setActiveTab('settings')} onClose={() => setShowTopPanelMenu(false)}
         />

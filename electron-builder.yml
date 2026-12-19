@@ -28,11 +28,14 @@ linux:
       Comment: Local-first screenshot capture, live privacy redaction, screen recording, and clipboard history
       StartupNotify: "true"
       StartupWMClass: omnicapture-studio
-      Actions: CaptureRegion;RecordingStudio;ClipboardHistory;
+      Actions: CaptureRegion;CaptureFullscreen;RecordingStudio;ClipboardHistory;
     desktopActions:
       CaptureRegion:
-        Name: Capture Region (No Main Window)
+        Name: Capture Region (Standalone)
         Exec: '"/opt/OmniCapture Studio/omnicapture-studio" --capture-region'
+      CaptureFullscreen:
+        Name: Capture Fullscreen (Standalone)
+        Exec: '"/opt/OmniCapture Studio/omnicapture-studio" --capture-fullscreen'
       RecordingStudio:
         Name: Record Screen (Floating Bar)
         Exec: '"/opt/OmniCapture Studio/omnicapture-studio" --recording'

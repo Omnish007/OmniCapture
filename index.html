@@ -21,6 +21,18 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
       rel="stylesheet"
     />
+    <script>
+      (function () {
+        try {
+          var role = new URLSearchParams(window.location.search).get('window');
+          if (role === 'effects' || role === 'recorder' || role === 'clipboard' || role === 'pin') {
+            var s = document.createElement('style');
+            s.textContent = 'html,body,#root{background:transparent!important;background-color:transparent!important;}';
+            document.head.appendChild(s);
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

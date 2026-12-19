@@ -5,6 +5,7 @@ import {
   type LiveDrawStroke,
   type LiveStrokePoint,
 } from './recordingEffects';
+import { KEYSTROKE_FADE_MS, type KeystrokeOverlayState } from './keystrokeFormatter';
 
 export function renderRecordingStageFrame(params: {
   canvas: HTMLCanvasElement;
@@ -16,6 +17,7 @@ export function renderRecordingStageFrame(params: {
   clickHighlights: boolean;
   showKeystrokes: boolean;
   lastKeyBadge: string | null;
+  keystrokeState?: KeystrokeOverlayState | null;
   showWebcam: boolean;
   webcamCorner: 'bottom-left' | 'bottom-right' | 'top-left' | 'top-right';
   webcamShape: 'circle' | 'rounded';
@@ -32,7 +34,7 @@ export function renderRecordingStageFrame(params: {
 }): void {
   const {
     canvas, tick, mode, quality, status, frameRate,
-    clickHighlights, showKeystrokes, lastKeyBadge,
+    clickHighlights, showKeystrokes, lastKeyBadge, keystrokeState,
     showWebcam, webcamCorner, webcamShape, mirrorWebcam,
     zoomState, spotlightActive = false, cursor, drawStrokes = [], now = performance.now(),
     sourceVideo,
@@ -382,18 +384,95 @@ export function renderRecordingStageFrame(params: {
     ctx.restore();
   }
 
-  if (showKeystrokes && lastKeyBadge) {
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
-    ctx.beginPath();
-    ctx.roundRect(W / 2 - 90, H - 62, 180, 32, 8);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = '600 12px "JetBrains Mono", monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(lastKeyBadge, W / 2, H - 41);
-    ctx.textAlign = 'left';
+  const activeKs = keystrokeState && keystrokeState.mode !== 'idle' && (Date.now() - keystrokeState.updatedAt <= KEYSTROKE_FADE_MS)
+    ? keystrokeState
+    : null;
+  if (showKeystrokes && (activeKs || lastKeyBadge)) {
+    const fadeAlpha = activeKs
+      ? Math.max(0.25, Math.min(1, (KEYSTROKE_FADE_MS - (Date.now() - activeKs.updatedAt)) / 280))
+      : 1;
+    ctx.save();
+    ctx.globalAlpha = fadeAlpha;
+    ctx.font = '600 13px "JetBrains Mono", monospace';
+    ctx.textBaseline = 'middle';
+    const cy = H - 46;
+
+    if (activeKs?.mode === 'text' && activeKs.text) {
+      const display = activeKs.text;
+      const tw = ctx.measureText(display).width;
+      const pillW = Math.max(64, Math.min(W - 80, tw + 34));
+      const pillH = 38;
+      ctx.fillStyle = 'rgba(12, 16, 24, 0.9)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(W / 2 - pillW / 2, cy - pillH / 2, pillW, pillH, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#f8fafc';
+      ctx.textAlign = 'center';
+      ctx.fillText(display, W / 2, cy + 0.5);
+    } else {
+      const parts = activeKs?.parts?.length
+        ? activeKs.parts
+        : (lastKeyBadge ? lastKeyBadge.split('+').filter(Boolean) : []);
+      const count = activeKs?.count ?? 1;
+      const capPadX = 10;
+      const capH = 26;
+      const plusW = 14;
+      const gapX = 4;
+      const capWidths = parts.map((p) => Math.max(28, Math.ceil(ctx.measureText(p).width) + capPadX * 2));
+      const countLabel = count > 1 ? `×${count}` : '';
+      const countW = countLabel ? Math.ceil(ctx.measureText(countLabel).width) + 12 : 0;
+      const contentW =
+        capWidths.reduce((a, b) => a + b, 0) +
+        Math.max(0, parts.length - 1) * (plusW + gapX * 2) +
+        (countW ? countW + 8 : 0);
+      const pillW = contentW + 24;
+      const pillH = 40;
+      const startX = W / 2 - pillW / 2;
+
+      ctx.fillStyle = 'rgba(12, 16, 24, 0.9)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(startX, cy - pillH / 2, pillW, pillH, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      let x = startX + 12;
+      ctx.textAlign = 'center';
+      for (let i = 0; i < parts.length; i++) {
+        if (i > 0) {
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '500 11px "Inter", sans-serif';
+          ctx.fillText('+', x + plusW / 2, cy + 0.5);
+          x += plusW + gapX;
+          ctx.font = '600 13px "JetBrains Mono", monospace';
+        }
+        const w = capWidths[i];
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+        ctx.beginPath();
+        ctx.roundRect(x, cy - capH / 2, w, capH, 7);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillText(parts[i], x + w / 2, cy + 0.5);
+        x += w + (i < parts.length - 1 ? gapX : 0);
+      }
+      if (countLabel) {
+        x += 8;
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.2)';
+        ctx.beginPath();
+        ctx.roundRect(x, cy - 11, countW, 22, 6);
+        ctx.fill();
+        ctx.fillStyle = '#7dd3fc';
+        ctx.font = '600 11px "JetBrains Mono", monospace';
+        ctx.fillText(countLabel, x + countW / 2, cy + 0.5);
+      }
+    }
+    ctx.restore();
   }
 
   if (showWebcam || mode === 'camera' || mode === 'screen_camera') {

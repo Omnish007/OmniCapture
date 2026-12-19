@@ -62,6 +62,7 @@ export function mapRecordingRow(row: Record<string, unknown>): RecordingItem {
     trimEndMs: Number(row.trim_end_ms),
     cuts: JSON.parse(String(row.cuts_json || '[]')) as RecordingItem['cuts'],
     chapters: JSON.parse(String(row.chapters_json || '[]')) as RecordingItem['chapters'],
+    effects: JSON.parse(String(row.effects_json || '[]')) as RecordingItem['effects'],
     isFavorite: Boolean(row.is_favorite),
     isTrashed: Boolean(row.is_trashed),
     tags: JSON.parse(String(row.tags_json || '[]')) as string[],

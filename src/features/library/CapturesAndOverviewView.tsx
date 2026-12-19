@@ -146,13 +146,13 @@ export const OverviewView = React.memo(function OverviewView({
             </div>
           </button>
 
-          <div className="lg:col-span-7 grid grid-cols-2 gap-2.5 sm:grid-cols-3 rounded-[var(--radius-xl)] bg-[var(--color-bg-surface)] p-3 ring-1 ring-[var(--color-border-subtle)] shadow-[var(--shadow-surface-sm)]">
+          <div className="lg:col-span-7 grid grid-cols-2 gap-3 sm:grid-cols-3 rounded-[20px] bg-[var(--color-bg-surface)] p-3.5 ring-1 ring-[var(--color-border-subtle)] shadow-[var(--shadow-surface-md)]">
             {secondaryActions.map((act) => (
               <button
                 key={act.id}
                 type="button"
                 onClick={act.onClick}
-                className="group flex flex-col justify-between rounded-[var(--radius-lg)] bg-[var(--color-bg-canvas)]/75 p-3.5 text-left ring-1 ring-[var(--color-border-subtle)] transition-[background-color,box-shadow,transform,border-color] duration-150 hover:bg-[var(--color-bg-surface)] hover:ring-[var(--color-border-strong)] hover:shadow-[var(--shadow-surface-xs)] hover:-translate-y-[1px] active:scale-[0.99]"
+                className="group flex flex-col justify-between rounded-[14px] bg-[var(--color-bg-canvas)]/75 p-4 text-left ring-1 ring-[var(--color-border-subtle)] transition-[background-color,box-shadow,transform,border-color] duration-150 hover:bg-[var(--color-bg-elevated)] hover:ring-[var(--color-border-strong)] hover:shadow-[var(--shadow-surface-xs)] hover:-translate-y-[1px] active:scale-[0.99]"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-bg-surface)] text-[var(--color-text-secondary)] ring-1 ring-[var(--color-border-subtle)] transition-colors duration-150 group-hover:bg-[var(--color-primary-subtle)] group-hover:text-[var(--color-primary-text)] group-hover:ring-[var(--color-primary-border)]">
@@ -200,14 +200,14 @@ export const OverviewView = React.memo(function OverviewView({
             }
           />
         ) : (
-          <div className="grid grid-cols-1 gap-x-6 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-x-7 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
             {captures.slice(0, 6).map((cap) => (
-              <article key={cap.id} className="cv-card group space-y-2.5">
-                <div className="relative overflow-hidden rounded-[var(--radius-lg)] bg-[var(--color-bg-subtle)] p-2.5 aspect-[16/10] ring-1 ring-[var(--color-border-subtle)] shadow-[var(--shadow-surface-sm)] transition-[box-shadow,transform] duration-150 group-hover:shadow-[var(--shadow-surface-md)] group-hover:-translate-y-[1px]">
+              <article key={cap.id} className="cv-card group space-y-3">
+                <div className="relative overflow-hidden rounded-[18px] bg-[var(--color-bg-surface)] p-2.5 aspect-[16/10] ring-1 ring-[var(--color-border-subtle)] shadow-[var(--shadow-surface-sm)] transition-[box-shadow,transform] duration-150 group-hover:shadow-[var(--shadow-surface-md)] group-hover:-translate-y-[1px]">
                   <button
                     type="button"
                     onClick={() => onOpenEditor(cap)}
-                    className="flex h-full w-full items-center justify-center overflow-hidden rounded-[var(--radius-sm)] bg-[var(--color-bg-surface)]/40"
+                    className="flex h-full w-full items-center justify-center overflow-hidden rounded-[10px] bg-[var(--color-bg-canvas)]/75"
                   >
                     <img
                       src={`/api/assets/${cap.filePath}?t=${encodeURIComponent(cap.updatedAt)}`}
@@ -273,18 +273,18 @@ export const OverviewView = React.memo(function OverviewView({
               Open all
             </button>
           </div>
-          <div className="overflow-hidden rounded-[var(--radius-xl)] bg-[var(--color-bg-surface)] ring-1 ring-[var(--color-border-subtle)] shadow-[var(--shadow-surface-sm)] divide-y divide-[var(--color-border-subtle)]">
+          <div className="overflow-hidden rounded-[20px] bg-[var(--color-bg-surface)] p-2 ring-1 ring-[var(--color-border-subtle)] shadow-[var(--shadow-surface-md)] space-y-1">
             {clipboard.length === 0 ? (
-              <p className="px-5 py-8 text-center text-[13px] text-[var(--color-text-muted)]">No clipboard entries yet.</p>
+              <p className="px-5 py-10 text-center text-[13px] text-[var(--color-text-muted)]">No clipboard entries yet.</p>
             ) : (
               clipboard.slice(0, 4).map((clip) => (
-                <div key={clip.id} className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-[var(--color-bg-subtle)]/55">
+                <div key={clip.id} className="flex items-center justify-between gap-3 rounded-[13px] px-3.5 py-3 transition-colors hover:bg-[var(--color-bg-subtle)]/65">
                   <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-bg-subtle)]">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-bg-canvas)]/85 ring-1 ring-[var(--color-border-subtle)]">
                       {clipTypeIcon(clip)}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-mono text-[12.5px] text-[var(--color-text-primary)]">
+                      <p className={`truncate text-[13px] text-[var(--color-text-primary)] ${clip.contentType === 'code' || clip.contentType === 'color' ? 'font-mono text-[12.5px]' : 'font-sans'}`}>
                         {clip.imageDataUrl ? '[Copied Image]' : clip.textContent}
                       </p>
                       <p className="mt-0.5 text-[11.5px] text-[var(--color-text-muted)]">
@@ -327,9 +327,9 @@ export const OverviewView = React.memo(function OverviewView({
               </Button>
             </div>
           ) : (
-            <div className="overflow-hidden rounded-[var(--radius-xl)] bg-[var(--color-bg-surface)] ring-1 ring-[var(--color-border-subtle)] shadow-[var(--shadow-surface-sm)] divide-y divide-[var(--color-border-subtle)]">
+            <div className="overflow-hidden rounded-[20px] bg-[var(--color-bg-surface)] p-2 ring-1 ring-[var(--color-border-subtle)] shadow-[var(--shadow-surface-md)] space-y-1">
               {recordings.slice(0, 4).map((rec) => (
-                <div key={rec.id} className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-[var(--color-bg-subtle)]/55">
+                <div key={rec.id} className="flex items-center justify-between gap-3 rounded-[13px] px-3.5 py-3 transition-colors hover:bg-[var(--color-bg-subtle)]/65">
                   <div className="flex items-center gap-3 min-w-0 flex-1">
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-error-subtle)] text-[var(--color-error-text)]">
                       <Film className="h-4 w-4" />
@@ -382,11 +382,11 @@ export const CollectionsView = React.memo(function CollectionsView({
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 items-start">
         <div className="lg:col-span-7 space-y-10">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             {collections.map((col) => (
               <div
                 key={col.id}
-                className="group rounded-[var(--radius-xl)] bg-[var(--color-bg-surface)] p-5 ring-1 ring-[var(--color-border-subtle)] shadow-[var(--shadow-surface-sm)] transition-[box-shadow,transform] duration-150 hover:shadow-[var(--shadow-surface-md)] hover:-translate-y-[1px]"
+                className="group rounded-[20px] bg-[var(--color-bg-surface)] p-6 ring-1 ring-[var(--color-border-subtle)] shadow-[var(--shadow-surface-md)] transition-[box-shadow,transform] duration-150 hover:-translate-y-[1px]"
               >
                 <div className="flex items-start justify-between gap-3">
                   <span
@@ -411,20 +411,20 @@ export const CollectionsView = React.memo(function CollectionsView({
             <h2 className="font-[var(--font-display)] text-[length:var(--text-h2)] font-semibold tracking-[-0.02em]">
               Starred &amp; Pinned <span className="font-normal text-[var(--color-text-muted)]">({favorites.length + favClips.length})</span>
             </h2>
-            <div className="overflow-hidden rounded-[var(--radius-xl)] bg-[var(--color-bg-surface)] ring-1 ring-[var(--color-border-subtle)] shadow-[var(--shadow-surface-sm)] divide-y divide-[var(--color-border-subtle)]">
+            <div className="overflow-hidden rounded-[20px] bg-[var(--color-bg-surface)] p-2 ring-1 ring-[var(--color-border-subtle)] shadow-[var(--shadow-surface-md)] space-y-1">
               {favorites.length === 0 && favClips.length === 0 ? (
-                <p className="px-5 py-8 text-center text-[13px] text-[var(--color-text-muted)]">Star captures or pin clipboard items to surface them here.</p>
+                <p className="px-5 py-10 text-center text-[13px] text-[var(--color-text-muted)]">Star captures or pin clipboard items to surface them here.</p>
               ) : (
                 <>
                   {favorites.map((c) => (
-                    <div key={c.id} className="flex items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-[var(--color-bg-subtle)]/55">
+                    <div key={c.id} className="flex items-center justify-between gap-4 rounded-[13px] px-4 py-3 transition-colors hover:bg-[var(--color-bg-subtle)]/65">
                       <span className="truncate text-[13.5px] font-medium text-[var(--color-text-primary)]">{c.title}</span>
                       <Button variant="ghost" size="sm" onClick={() => onOpenEditor(c)}>Open</Button>
                     </div>
                   ))}
                   {favClips.map((cl) => (
-                    <div key={cl.id} className="flex items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-[var(--color-bg-subtle)]/55">
-                      <span className="truncate font-mono text-[12.5px] text-[var(--color-text-secondary)]">
+                    <div key={cl.id} className="flex items-center justify-between gap-4 rounded-[13px] px-4 py-3 transition-colors hover:bg-[var(--color-bg-subtle)]/65">
+                      <span className={`truncate text-[13px] text-[var(--color-text-secondary)] ${cl.contentType === 'code' || cl.contentType === 'color' ? 'font-mono text-[12.5px]' : 'font-sans'}`}>
                         {cl.imageDataUrl ? `[Image] ${cl.textContent || 'Copied screenshot'}` : cl.textContent}
                       </span>
                       <span className="text-[11.5px] text-[var(--color-text-muted)] shrink-0">Clipboard</span>
@@ -442,16 +442,16 @@ export const CollectionsView = React.memo(function CollectionsView({
             if (!name.trim()) return;
             void onCreateCollection({ name: name.trim(), description: description.trim(), color }).then(() => { setName(''); setDescription(''); });
           }}
-          className="lg:col-span-5 lg:sticky lg:top-20 h-fit space-y-5 rounded-[var(--radius-xl)] bg-[var(--color-bg-surface)] p-6 ring-1 ring-[var(--color-border-subtle)] shadow-[var(--shadow-surface-sm)]"
+          className="lg:col-span-5 lg:sticky lg:top-20 h-fit space-y-5 rounded-[20px] bg-[var(--color-bg-surface)] p-7 ring-1 ring-[var(--color-border-subtle)] shadow-[var(--shadow-surface-md)]"
         >
-          <h3 className="font-[var(--font-display)] text-[16px] font-semibold tracking-[-0.015em]">New Collection</h3>
+          <h3 className="font-[var(--font-display)] text-[17px] font-semibold tracking-[-0.015em]">New Collection</h3>
           <label className="block space-y-1.5">
             <span className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">Name</span>
-            <input type="text" required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Security Audits" className="h-9.5 w-full rounded-[var(--radius-md)] bg-[var(--color-bg-subtle)] px-3.5 text-[13.5px] ring-1 ring-[var(--color-border-subtle)] focus:bg-[var(--color-bg-surface)] focus:ring-2 focus:ring-[var(--color-primary)]/30 focus:outline-none" />
+            <input type="text" required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Security Audits" className="h-10 w-full rounded-[11px] bg-[var(--color-bg-canvas)]/80 px-3.5 text-[13.5px] ring-1 ring-[var(--color-border-subtle)] focus:bg-[var(--color-bg-canvas)] focus:ring-2 focus:ring-[var(--color-primary)]/30 focus:outline-none" />
           </label>
           <label className="block space-y-1.5">
             <span className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">Description</span>
-            <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Optional summary…" className="h-9.5 w-full rounded-[var(--radius-md)] bg-[var(--color-bg-subtle)] px-3.5 text-[13.5px] ring-1 ring-[var(--color-border-subtle)] focus:bg-[var(--color-bg-surface)] focus:ring-2 focus:ring-[var(--color-primary)]/30 focus:outline-none" />
+            <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Optional summary…" className="h-10 w-full rounded-[11px] bg-[var(--color-bg-canvas)]/80 px-3.5 text-[13.5px] ring-1 ring-[var(--color-border-subtle)] focus:bg-[var(--color-bg-canvas)] focus:ring-2 focus:ring-[var(--color-primary)]/30 focus:outline-none" />
           </label>
           <div className="space-y-2">
             <span className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">Folder Color</span>

@@ -106,7 +106,7 @@ export const CapturesLibraryView = React.memo(function CapturesLibraryView({
   };
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-8">
       <SectionHeader
         title="Captures"
         subtitle="Browse, annotate, pin, inspect colors or QR codes, and manage your local screenshots."
@@ -131,17 +131,17 @@ export const CapturesLibraryView = React.memo(function CapturesLibraryView({
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex items-center gap-0.5 rounded-[var(--radius-md)] bg-[var(--color-bg-subtle)] p-1 ring-1 ring-[var(--color-border-subtle)]">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="inline-flex items-center gap-0.5 rounded-[12px] bg-[var(--color-bg-surface)] p-1 ring-1 ring-[var(--color-border-subtle)] shadow-[var(--shadow-surface-xs)]">
             {([['all', `All (${captures.length})`], ['favorites', 'Favorites'], ['redacted', 'Redacted'], ['trash', `Trash (${trashedCaptures.length})`]] as const).map(([key, label]) => (
               <button
                 key={key}
                 type="button"
                 onClick={() => { setFilter(key); setSelectedIds([]); }}
-                className={`rounded-[var(--radius-sm)] px-3 py-1.5 text-[12.5px] font-medium transition-[background-color,color,box-shadow] duration-150 ${
+                className={`rounded-[8px] px-3 py-1.5 text-[12.5px] font-medium transition-[background-color,color,box-shadow] duration-150 ${
                   filter === key
-                    ? 'bg-[var(--color-bg-surface)] text-[var(--color-text-primary)] shadow-[var(--shadow-surface-xs)]'
-                    : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+                    ? 'bg-[var(--color-bg-subtle)] text-[var(--color-text-primary)] shadow-xs'
+                    : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
                 }`}
               >
                 {label}
@@ -150,14 +150,14 @@ export const CapturesLibraryView = React.memo(function CapturesLibraryView({
           </div>
 
           <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-text-muted)]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-text-muted)]" />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Filter captures…"
               aria-label="Filter captures"
-              className="h-9 w-44 sm:w-52 rounded-[var(--radius-md)] bg-[var(--color-bg-surface)] pl-8 pr-2.5 text-[12.5px] ring-1 ring-[var(--color-border-subtle)] focus:ring-2 focus:ring-[var(--color-primary)]/30 focus:outline-none"
+              className="h-9.5 w-48 sm:w-56 rounded-[11px] bg-[var(--color-bg-surface)] pl-9 pr-3 text-[12.5px] ring-1 ring-[var(--color-border-subtle)] shadow-[var(--shadow-surface-xs)] focus:ring-2 focus:ring-[var(--color-primary)]/30 focus:outline-none"
             />
           </div>
         </div>
@@ -167,7 +167,7 @@ export const CapturesLibraryView = React.memo(function CapturesLibraryView({
             aria-label="Sort captures"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-            className="h-9 rounded-[var(--radius-md)] bg-[var(--color-bg-surface)] px-3 text-[12.5px] font-medium shadow-[var(--shadow-surface-xs)]"
+            className="h-9.5 rounded-[11px] bg-[var(--color-bg-surface)] px-3 text-[12.5px] font-medium ring-1 ring-[var(--color-border-subtle)] shadow-[var(--shadow-surface-xs)]"
           >
             <option value="newest">Newest</option>
             <option value="largest">Largest</option>
@@ -181,9 +181,9 @@ export const CapturesLibraryView = React.memo(function CapturesLibraryView({
             <CheckSquare className="h-3.5 w-3.5" />
             {selectedIds.length === items.length && items.length > 0 ? 'Clear' : 'Select All'}
           </Button>
-          <div className="inline-flex items-center gap-0.5 rounded-[var(--radius-md)] bg-[var(--color-bg-subtle)] p-1 ring-1 ring-[var(--color-border-subtle)]">
-            <button type="button" aria-label="Grid view" onClick={() => setViewMode('grid')} className={`rounded-[var(--radius-sm)] p-1.5 transition-colors ${viewMode === 'grid' ? 'bg-[var(--color-bg-surface)] text-[var(--color-text-primary)] shadow-[var(--shadow-surface-xs)]' : 'text-[var(--color-text-muted)]'}`}><Grid className="h-3.5 w-3.5" /></button>
-            <button type="button" aria-label="List view" onClick={() => setViewMode('list')} className={`rounded-[var(--radius-sm)] p-1.5 transition-colors ${viewMode === 'list' ? 'bg-[var(--color-bg-surface)] text-[var(--color-text-primary)] shadow-[var(--shadow-surface-xs)]' : 'text-[var(--color-text-muted)]'}`}><List className="h-3.5 w-3.5" /></button>
+          <div className="inline-flex items-center gap-0.5 rounded-[11px] bg-[var(--color-bg-surface)] p-1 ring-1 ring-[var(--color-border-subtle)] shadow-[var(--shadow-surface-xs)]">
+            <button type="button" aria-label="Grid view" onClick={() => setViewMode('grid')} className={`rounded-[7px] p-1.5 transition-colors ${viewMode === 'grid' ? 'bg-[var(--color-bg-subtle)] text-[var(--color-text-primary)]' : 'text-[var(--color-text-muted)]'}`}><Grid className="h-3.5 w-3.5" /></button>
+            <button type="button" aria-label="List view" onClick={() => setViewMode('list')} className={`rounded-[7px] p-1.5 transition-colors ${viewMode === 'list' ? 'bg-[var(--color-bg-subtle)] text-[var(--color-text-primary)]' : 'text-[var(--color-text-muted)]'}`}><List className="h-3.5 w-3.5" /></button>
           </div>
         </div>
       </div>
@@ -249,13 +249,13 @@ export const CapturesLibraryView = React.memo(function CapturesLibraryView({
           action={filter !== 'trash' && !query ? <Button variant="primary" size="sm" onClick={() => onStartCapture('region')}>Capture Region</Button> : undefined}
         />
       ) : viewMode === 'grid' ? (
-        <div className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-x-7 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((cap) => {
             const isSelected = selectedIds.includes(cap.id);
             return (
-              <article key={cap.id} className="cv-card group space-y-2.5">
+              <article key={cap.id} className="cv-card group space-y-3">
                 <div
-                  className={`relative aspect-[16/10] overflow-hidden rounded-[var(--radius-lg)] bg-[var(--color-bg-subtle)] p-2.5 ring-1 transition-[box-shadow,transform] duration-150 ${
+                  className={`relative aspect-[16/10] overflow-hidden rounded-[18px] bg-[var(--color-bg-surface)] p-2.5 ring-1 transition-[box-shadow,transform] duration-150 ${
                     isSelected
                       ? 'ring-2 ring-[var(--color-primary)] ring-offset-2 ring-offset-[var(--color-bg-canvas)] shadow-[var(--shadow-surface-md)]'
                       : 'ring-[var(--color-border-subtle)] shadow-[var(--shadow-surface-sm)] group-hover:shadow-[var(--shadow-surface-md)] group-hover:-translate-y-[1px]'
@@ -287,7 +287,7 @@ export const CapturesLibraryView = React.memo(function CapturesLibraryView({
                     </button>
                   )}
 
-                  <button type="button" onClick={() => onOpenEditor(cap)} className="flex h-full w-full items-center justify-center overflow-hidden rounded-[var(--radius-sm)] bg-[var(--color-bg-surface)]/40">
+                  <button type="button" onClick={() => onOpenEditor(cap)} className="flex h-full w-full items-center justify-center overflow-hidden rounded-[10px] bg-[var(--color-bg-canvas)]/75">
                     <img
                       src={`/api/assets/${cap.filePath}?t=${encodeURIComponent(cap.updatedAt)}`}
                       alt={cap.title}
@@ -358,9 +358,9 @@ export const CapturesLibraryView = React.memo(function CapturesLibraryView({
           })}
         </div>
       ) : (
-        <div className="overflow-hidden rounded-[var(--radius-xl)] bg-[var(--color-bg-surface)] ring-1 ring-[var(--color-border-subtle)] shadow-[var(--shadow-surface-sm)] divide-y divide-[var(--color-border-subtle)]">
+        <div className="overflow-hidden rounded-[20px] bg-[var(--color-bg-surface)] p-2 ring-1 ring-[var(--color-border-subtle)] shadow-[var(--shadow-surface-md)] space-y-1">
           {items.map((cap) => (
-            <div key={cap.id} className="cv-row flex items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-[var(--color-bg-subtle)]/55">
+            <div key={cap.id} className="cv-row flex items-center justify-between gap-4 rounded-[13px] px-4 py-3.5 transition-colors hover:bg-[var(--color-bg-subtle)]/65">
               <div className="flex items-center gap-3.5 min-w-0">
                 <input type="checkbox" checked={selectedIds.includes(cap.id)} onChange={() => toggleSelect(cap.id)} className="h-4 w-4 shrink-0 accent-[var(--color-primary)]" />
                 <img src={`/api/assets/${cap.filePath}?t=${encodeURIComponent(cap.updatedAt)}`} alt={cap.title} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="h-11 w-18 rounded-[var(--radius-sm)] object-contain bg-[var(--color-bg-subtle)] p-1 shrink-0 ring-1 ring-[var(--color-border-subtle)]" />
